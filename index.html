@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoL Counters</title>
+<title>Rift Helper</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1a33'/%3E%3Cpath d='M6 8h5l6 8-6 8H6l6-8z' fill='%234d9bff'/%3E%3Cpath d='M26 8h-4l-4 5 2 3-2 3 4 5h4l-6-8z' fill='%23ff6b6b'/%3E%3C/svg%3E">
 <style>
 :root { --night:#060c1a; --blue:#2f7dff; --red:#e8434f; --river:#1fc7b6; --gold:#ffc832;
@@ -33,7 +33,10 @@ h1, h2, h3, p { margin:0; }
 /* ---- frame ---- */
 .app { height:100%; max-width:1320px; margin:0 auto; padding:16px 18px; display:flex; flex-direction:column; gap:14px; }
 .tabs, .roles { position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; }
-.tabs { flex:none; align-self:center; padding:5px; border-radius:99px; z-index:3; }
+.top { flex:none; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px 16px; z-index:3; }
+.brand { display:flex; align-items:center; gap:10px; margin:0 0 0 6px; font:650 19px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; letter-spacing:-.01em; white-space:nowrap; }
+.brand svg { width:30px; height:30px; }
+.tabs { flex:none; padding:5px; border-radius:99px; z-index:3; }
 .tabs button { position:relative; background:none; border:0; border-radius:99px; color:var(--muted); padding:9px 24px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; transition:color .2s; }
 .tabs button:hover, .tabs [aria-selected=true] { color:var(--ink); }
 .thumb { position:absolute; left:0; top:0; height:100%; width:calc(100% / var(--n)); transform:translateX(calc(var(--i,0) * 100%)); transition:transform .42s var(--spring);
@@ -118,6 +121,8 @@ th { font-weight:400; }
 .tile img { width:50px; height:50px; border-radius:15px; background:var(--well); flex:none; }
 .tile b { display:block; font-size:15px; font-weight:650; } .tile small { color:var(--muted); font-size:13px; }
 .tile .star { position:absolute; right:10px; top:50%; margin-top:-18px; }
+.who { border:0; padding:0; background:none; font-weight:600; } button.who { cursor:pointer; text-align:left; }
+.list tr.pick { cursor:pointer; } .list tr.pick:hover .who { text-decoration:underline; text-underline-offset:3px; }
 .rate { font-weight:700; } .good { color:var(--good); } .danger { color:var(--danger); }
 #status { flex:none; border-radius:99px; padding:9px 24px; color:var(--muted); min-height:38px; }
 #status.problem { color:var(--danger); }
@@ -159,12 +164,12 @@ th { font-weight:400; }
 .skills td.on { background:linear-gradient(180deg,#69aaff,#2f6fe8); color:#fff; font-weight:700; box-shadow:inset 0 1px 1px rgba(255,255,255,.6); }
 .skills .ult td.on { background:linear-gradient(180deg,#ff8a80,#d63a48); }
 
-@media (max-width:900px) { .cards { grid-template-columns:1fr; } }
+@media (max-width:900px) { .cards, .top { grid-template-columns:1fr; } .brand { justify-content:center; margin:0; } .tabs { justify-self:center; } }
 @media (max-width:760px), (max-height:640px) {
   body { overflow:auto; height:auto; } .app { height:auto; min-height:100%; } .page, .build, .results { min-height:auto; overflow:visible; flex:none; }
   .scroll { overflow-x:auto; } }
 @media (max-width:640px) {
-  .app { padding:10px; } .tabs { align-self:stretch; grid-auto-columns:minmax(0,1fr); border-radius:26px; } .thumb, .tabs button { border-radius:22px; } .tabs button { padding:7px 6px; font-size:13px; line-height:1.25; white-space:normal; } .pair, .later { grid-template-columns:1fr; } .build { margin:0; padding:0; }
+  .app { padding:10px; } .tabs { grid-auto-columns:minmax(0,1fr); border-radius:26px; } .thumb, .tabs button { border-radius:22px; } .tabs { justify-self:stretch; } .tabs button { padding:7px 6px; font-size:13px; line-height:1.25; white-space:normal; } .pair, .later { grid-template-columns:1fr; } .build { margin:0; padding:0; }
   .controls { padding:16px 16px 2px; } .roles span { padding:0 9px; } .card { padding:16px; } .slot { gap:10px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
@@ -188,11 +193,14 @@ th { font-weight:400; }
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lenses"></defs></svg>
 
 <div class="app">
+<header class="top">
+<p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7h6l7 9-7 9H5l7-9z" fill="#4d9bff"/><path d="M27 7h-5l-4.500 6L20 16l-2.500 3 4.500 6h5l-7-9z" fill="#ff6b6b"/></svg>Rift Helper</p>
 <div class="tabs glass" role="tablist" aria-label="Sections" style="--n:3"><i class="thumb"></i>
   <button role="tab" id="tab-counters" aria-controls="counters" aria-selected="true">Counters</button>
   <button role="tab" id="tab-best" aria-controls="best" aria-selected="false" tabindex="-1">Best win rates</button>
   <button role="tab" id="tab-builds" aria-controls="builds" aria-selected="false" tabindex="-1">Recommended Builds</button>
 </div>
+</header>
 
 <section class="page" id="counters" role="tabpanel" aria-labelledby="tab-counters">
   <div class="controls glass">
@@ -369,32 +377,84 @@ async function loadChampions() {
   }
 }
 
-// "Newest" may be a patch that u.gg has no numbers for yet, so the two before it are tried as well.
-async function firstPatchWithData(select, cache, id, load, again) {
-  for (const version of select.value ? [select.value] : patches.slice(0, 3)) {
-    const key = id + "@" + version;
-    if (!again && cache.has(key)) return cache.get(key);
+/* Results are kept in the browser (IndexedDB) for 12 hours, trimmed to what the page uses, so that a repeat search
+   needs no download. u.gg refreshes its numbers about once a day. Where a browser forbids storage, all still works. */
+const KEEP = 12 * 3600e3, MOST = 80;
+const saved = {
+  open() {
+    return this.db ??= new Promise((done, fail) => {
+      setTimeout(() => fail(new Error("too slow")), 3000);
+      const r = indexedDB.open("rift-helper", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("results", {keyPath:"id"}).createIndex("at", "at");
+      r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error);
+    });
+  },
+  async get(id) {
     try {
-      const data = await load(version);
-      if (data) { data.version = version; cache.set(key, data); return data; }
+      const db = await this.open();
+      return await new Promise((done, fail) => { const r = db.transaction("results").objectStore("results").get(id); r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error); });
+    } catch (e) { return undefined; }
+  },
+  async put(entry) {
+    try {
+      const table = (await this.open()).transaction("results", "readwrite").objectStore("results");
+      table.put(entry);
+      const count = table.count();
+      count.onsuccess = () => {             // oldest first: drop what has expired or is over the limit
+        let extra = count.result - MOST;
+        table.index("at").openCursor().onsuccess = e => {
+          const c = e.target.result;
+          if (c && (extra-- > 0 || !fresh(c.value))) { c.delete(); c.continue(); }
+        };
+      };
+    } catch (e) {}
+  }
+};
+const fresh = entry => entry && Date.now() - entry.at < KEEP && entry.at <= Date.now();
+
+// "Newest" may be a patch that u.gg has no numbers for yet, so the two before it are tried as well.
+// load gives a small plain object to save, or null when the file is empty; expand turns that into what the page shows.
+async function firstPatchWithData(select, cache, id, load, expand, again) {
+  for (const version of select.value ? [select.value] : patches.slice(0, 3)) {
+    const key = id + "@" + version, use = entry => {
+      const data = expand(entry.plain);
+      data.version = version; cache.set(key, {at:entry.at, data});
+      return data;
+    };
+    if (!again) {
+      if (fresh(cache.get(key))) return cache.get(key).data;
+      const entry = await saved.get(key);
+      if (fresh(entry)) try { return use(entry); } catch (e) {}      // unreadable: download it again
+    }
+    try {
+      const plain = await load(version);
+      if (plain) { const entry = {id:key, at:Date.now(), plain}; saved.put(entry); return use(entry); }
     } catch (e) { if (!(e instanceof NotFound)) throw e; }
   }
   return null;
 }
+const usedRanks = world => RANKS.map(r => [r.code, world?.[r.code]]).filter(([, v]) => v);
 
 async function loadMatchups(champion, version) {
   const raw = await getJson(`${UGG}/matchups/${patchFile(version)}/ranked_solo_5x5/${champion.key}/1.5.0.json`);
   return parse(() => {
     const tables = {}; let any = false;
-    for (const [rank, roles] of Object.entries(raw[WORLD] ?? {})) for (const [role, [records, time]] of Object.entries(roles)) {
-      const rows = records.filter(r => r[2] > 0 && r[1] >= 0 && r[1] <= r[2]);
-      const total = rows.reduce((sum, r) => sum + r[2], 0);
+    for (const [rank, roles] of usedRanks(raw[WORLD])) for (const [role, [records, time]] of Object.entries(roles)) {
+      const rows = records.filter(r => r[2] > 0 && r[1] >= 0 && r[1] <= r[2]).map(([key, wins, games, , gold]) => [+key, wins, games, gold]);
       any ||= rows.length > 0;
-      tables[rank + "/" + role] = {time, total, rows:rows.map(([key, wins, games, , gold]) => ({key:+key, name:nameOf(+key), wins, games,
-        rate:wins / games, yours:1 - wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1), gold:gold / games, share:games / total}))};
+      tables[rank + "/" + role] = {time, rows};
     }
-    return any ? {tables} : null;
+    return any ? tables : null;
   });
+}
+function expandMatchups(plain) {
+  const tables = {};
+  for (const [id, {time, rows}] of Object.entries(plain)) {
+    const total = rows.reduce((sum, r) => sum + r[2], 0);
+    tables[id] = {time, total, rows:rows.map(([key, wins, games, gold]) => ({key, name:nameOf(key), wins, games,
+      rate:wins / games, yours:1 - wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1), gold:gold / games, share:games / total}))};
+  }
+  return {tables};
 }
 async function loadRanking(rank, version) {
   const raw = await getJson(`${UGG}/champion_ranking/world/${patchFile(version)}/ranked_solo_5x5/${rank.file}/1.5.0.json`);
@@ -402,13 +462,15 @@ async function loadRanking(rank, version) {
     const [lanes, bans, time, matches] = raw, result = {}; let any = false;
     if (!(matches >= 0) || !(bans.total_matches >= 0)) throw new Error();
     for (const role of ROLES) {
-      result[role.file] = (lanes[role.file] ?? []).filter(r => r[3] > 0 && r[2] >= 0 && r[2] <= r[3]).map(([key, , wins, games]) => ({
-        key:+key, name:nameOf(+key), wins, games, rate:wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1),
-        pick:games / matches, ban:(bans[key] ?? 0) / bans.total_matches}));
+      result[role.file] = (lanes[role.file] ?? []).filter(r => r[3] > 0 && r[2] >= 0 && r[2] <= r[3]).map(([key, , wins, games]) => [+key, wins, games, bans[key] ?? 0]);
       any ||= result[role.file].length > 0;
     }
-    return any ? {lanes:result, time, matches} : null;
+    return any ? {lanes:result, time, matches, banTotal:bans.total_matches} : null;
   });
+}
+function expandRanking({lanes, time, matches, banTotal}) {
+  return {time, matches, lanes:Object.fromEntries(Object.entries(lanes).map(([lane, rows]) => [lane, rows.map(([key, wins, games, bans]) => ({
+    key, name:nameOf(key), wins, games, rate:wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1), pick:games / matches, ban:bans / banTotal}))]))};
 }
 
 // ------------------------------------------------------------ messages and tabs
@@ -446,8 +508,8 @@ function sortRows(rows, key, down) {
   return down === usual ? sorted : sorted.reverse();
 }
 class SortTable {
-  constructor(prefix, columns, changed) {
-    Object.assign(this, {columns, changed, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
+  constructor(prefix, columns, changed, pick) {
+    Object.assign(this, {columns, changed, pick, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
     this.select.append(...[...columns.filter(c => c.key !== "name"), columns[0]].map(c => new Option(c.option, c.key)));
     this.select.onchange = () => this.sort(this.select.value);
     this.order.onclick = () => this.sort(this.key, !this.down);
@@ -461,7 +523,7 @@ class SortTable {
     this.table.tHead.append(row);
     this.heads();
   }
-  sort(key, down = usualDown(key)) { this.key = key; this.down = down; this.heads(); this.changed(); }
+  sort(key, down = usualDown(key)) { this.key = key; this.down = down; this.heads(); saveSettings(); this.changed(); }
   heads() {
     this.select.value = this.key;
     this.order.textContent = this.key === "name" ? (this.down ? "Z to A" : "A to Z") : (this.down ? "High to low" : "Low to high");
@@ -485,7 +547,10 @@ class SortTable {
           box.className = "name"; img.alt = ""; img.loading = "lazy";
           img.onerror = () => { img.onerror = null; img.src = BLANK; };
           if (byKey.has(r.key)) img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${byKey.get(r.key).image}`;
-          box.append(pos, img, r.name);
+          const pick = this.pick && byKey.has(r.key), who = document.createElement(pick ? "button" : "span");
+          who.className = "who"; who.textContent = r.name;
+          if (pick) { who.type = "button"; tr.className = "pick"; tr.title = "Show my build against " + r.name; tr.onclick = () => this.pick(r); }
+          box.append(pos, img, who);
           if (r.key === trophyKey) { box.insertAdjacentHTML("beforeend", TROPHY); box.querySelector("title").textContent = trophyText; }
           td.append(box);
         } else {
@@ -505,7 +570,7 @@ const cTable = new SortTable("c", [
   {key:"low", head:"Likely range", option:"Most reliable counter", tip:RANGE_TIP, show:range},
   {key:"gold", head:"Gold lead at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
   gamesColumn,
-  {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters);
+  {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters, r => showBuild(byKey.get(r.key)));
 const bTable = new SortTable("b", [
   {key:"name", head:"Champion", option:"Champion name"},
   {key:"rate", head:"Win rate", option:"Win rate", show:r => percent(r.rate, 2)},
@@ -536,6 +601,33 @@ function setRole(prefix, i) {
 const roleOf = prefix => ROLES[document.querySelector(`input[name=${prefix}-role]:checked`).value];
 const rankOf = prefix => RANKS[$(prefix + "-rank").value];
 const minimum = (id, fallback) => { const n = parseFloat($(id).value); return n >= 0 ? n : fallback; };
+
+// ------------------------------------------------------------ settings
+const SETTINGS = "rift-helper-settings", TABLES = {c:cTable, b:bTable};
+function saveSettings() {
+  const all = {};
+  for (const p of ["c", "b", "d"]) {
+    all[p] = {role:roleOf(p).file, rank:rankOf(p).code};
+    if (TABLES[p]) Object.assign(all[p], {sort:TABLES[p].key, down:TABLES[p].down, min:$(p + "-min").value});
+  }
+  Object.assign(all.c, {pick:$("c-pick").value, only:$("c-only").checked});
+  try { localStorage.setItem(SETTINGS, JSON.stringify(all)); } catch (e) {}
+}
+function loadSettings() {
+  let all;
+  try { all = JSON.parse(localStorage.getItem(SETTINGS)); } catch (e) {}
+  const number = (id, v) => { const n = parseFloat(v), e = $(id); if (n >= +e.min && !(n > +(e.max || Infinity))) e.value = n; };
+  for (const p of ["c", "b", "d"]) {
+    const s = all?.[p];
+    if (!s) continue;
+    const role = ROLES.findIndex(r => r.file === s.role), rank = RANKS.findIndex(r => r.code === s.rank), t = TABLES[p];
+    if (role >= 0) setRole(p, role);
+    if (rank >= 0) $(p + "-rank").value = rank;
+    if (t && t.columns.some(c => c.key === s.sort)) { t.key = s.sort; t.down = typeof s.down === "boolean" ? s.down : usualDown(s.sort); t.heads(); }
+    if (t) number(p + "-min", s.min);
+  }
+  if (all?.c) { number("c-pick", all.c.pick); $("c-only").checked = all.c.only !== false; }
+}
 
 // ------------------------------------------------------------ Counters tab
 const normalize = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -605,11 +697,11 @@ function picker(id, picked) {
 }
 
 // ---- Favorites: [{key, role}], kept in this browser. role is the one last viewed for that champion.
-const FAVORITES = "lol-counters-favorites", STAR = $("favorites").querySelector("svg").outerHTML;
+const FAVORITES = "rift-helper-favorites", STAR = $("favorites").querySelector("svg").outerHTML;
 let favorites = [], favoritesOpen = false;
 function readFavorites() {
   try {
-    const seen = new Set(), saved = JSON.parse(localStorage.getItem(FAVORITES) ?? "[]");
+    const seen = new Set(), saved = JSON.parse(localStorage.getItem(FAVORITES) ?? localStorage.getItem("lol-counters-favorites") ?? "[]");
     favorites = saved.filter(f => Number.isInteger(f?.key) && !seen.has(f.key) && seen.add(f.key))
       .map(f => ({key:f.key, role:ROLES.some(r => r.file === f.role) ? f.role : ROLES[0].file}));
   } catch (e) { favorites = []; }
@@ -651,7 +743,7 @@ function drawFavorites() {
     li.className = "tile"; open.type = star.type = "button"; open.className = "open"; star.className = "star";
     img.alt = ""; img.onerror = () => { img.onerror = null; img.src = BLANK; }; img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`;
     name.textContent = c.name; role.textContent = ROLES[i].name; text.append(name, role); open.append(img, text);
-    open.onclick = () => { setRole("c", i); search(c); };
+    open.onclick = () => { setRole("c", i); saveSettings(); search(c); };
     setStar(star, c);
     star.onclick = () => { toggleFavorite(c, f.role); drawFavorites(); $("favorites").focus(); };
     li.append(open, star);
@@ -681,7 +773,7 @@ async function search(champion) {
   $("find").disabled = true;
   say("counters", "Loading matchups for " + champion.name + "\u2026");
   try {
-    const stats = await firstPatchWithData($("c-patch"), matchupCache, champion.key, v => loadMatchups(champion, v));
+    const stats = await firstPatchWithData($("c-patch"), matchupCache, "matchups/" + champion.key, v => loadMatchups(champion, v), expandMatchups);
     if (mine !== searchNumber) return;
     if (!stats) return say("counters", "u.gg has no matchup data for " + champion.name
       + ($("c-patch").value ? " on this patch. Pick another patch." : " right now. Try again later."), true);
@@ -711,7 +803,7 @@ function drawCounters() {
     ? `Nothing beats ${name} here with at least ${whole(least)} games and a ${pick}% pick rate. Untick Counters only to see every matchup.`
     : `No matchup has ${whole(least)} games and a ${pick}% pick rate. Lower Minimum games or Minimum pick rate.`, true);
   else if (table.total < 5000) say("counters", `Small sample: ${whole(table.total)} games in total. Try All Ranks or an earlier patch for steadier numbers.`, true);
-  else say("counters", CREDITS);
+  else say("counters", "Click a counter to see your build against it. " + CREDITS);
 }
 $("search").onsubmit = e => { e.preventDefault(); searchTyped(); };
 picker("champion", c => search(c));
@@ -730,7 +822,7 @@ async function showRanking(again = false) {
   say("best", `Loading ${rank.name} win rates\u2026`);
   let data = null, problem = "";
   try {
-    data = await firstPatchWithData($("b-patch"), rankingCache, rank.file, v => loadRanking(rank, v), again);
+    data = await firstPatchWithData($("b-patch"), rankingCache, "ranking/" + rank.file, v => loadRanking(rank, v), expandRanking, again);
     if (!data) problem = `u.gg has no ${rank.name} win rates ` + ($("b-patch").value ? "for this patch. Pick another patch." : "right now. Try again later.");
   } catch (e) { problem = e.message; }
   if (mine !== bestNumber) return;
@@ -785,7 +877,7 @@ const abilities = (champion, version) => remember(version + "/" + champion.id, a
 async function loadBuild(champion, enemy, version) {
   const who = enemy ? `matchups/${champion.key}_${enemy.key}` : champion.key;
   const raw = await getJson(`${UGG}/overview/${patchFile(version)}/ranked_solo_5x5/${who}/1.5.0.json`);
-  return parse(() => Object.keys(raw[WORLD] ?? {}).length ? {ranks:raw[WORLD]} : null);
+  return parse(() => { const ranks = Object.fromEntries(usedRanks(raw[WORLD])); return Object.keys(ranks).length ? ranks : null; });
 }
 function readBuild(stats, rank, role, enemy) {
   const entry = stats.ranks[rank.code]?.[role.code];
@@ -890,7 +982,7 @@ async function getBuild() {
   $("generate").disabled = true;
   say("builds", `Loading the build for ${champion.name}${enemy ? " against " + enemy.name : ""}\u2026`);
   try {
-    const stats = await firstPatchWithData($("d-patch"), buildCache, champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v));
+    const stats = await firstPatchWithData($("d-patch"), buildCache, "build/" + champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v), ranks => ({ranks}));
     if (mine !== buildNumber) return;
     if (!stats) return say("builds", `u.gg has no build data for ${champion.name}${enemy ? " against " + enemy.name : ""}`
       + ($("d-patch").value ? " on this patch. Pick another patch." : enemy ? ". They may never meet in lane." : " right now. Try again later."), true);
@@ -905,15 +997,17 @@ async function getBuild() {
 $("d-form").onsubmit = e => { e.preventDefault(); getBuild(); };
 $("d-rank").onchange = () => drawBuild();
 $("d-patch").onchange = () => { if (shownBuild) getBuild(); };
-// From the Counters tab: the general build for the champion on show, with the same role, rank and patch.
-$("c-builds").onclick = () => {
+// From the Counters tab: the build for the champion on show, with the same role, rank and patch.
+function showBuild(enemy) {
   setRole("d", ROLES.indexOf(roleOf("c")));
   $("d-rank").value = $("c-rank").value; $("d-patch").value = $("c-patch").value;
-  $("d-champion").value = shown.champion.name; $("d-enemy").value = "";
+  $("d-champion").value = shown.champion.name; $("d-enemy").value = enemy?.name ?? "";
   for (const id of ["d-champion", "d-enemy"]) $(id).dispatchEvent(new Event("filled"));
+  saveSettings();
   openTab("builds"); $("tab-builds").focus();
   getBuild();
-};
+}
+$("c-builds").onclick = () => showBuild(null);
 picker("d-champion", () => getBuild());
 picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
 
@@ -954,6 +1048,12 @@ if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchM
   new MutationObserver(watch).observe($("d-cards"), {childList:true});
   watch();
 }
+
+// ------------------------------------------------------------ settings
+/* Role, rank, filters and sorting come back next time. The patch does not, so that nobody is left on an old one. */
+document.querySelectorAll("input, select").forEach(e => e.autocomplete = "off");   // the browser must not restore them as well
+document.querySelector(".app").addEventListener("change", () => saveSettings());
+loadSettings();
 
 ensureChampions();
 </script>
