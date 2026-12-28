@@ -54,7 +54,7 @@ h1, h2, h3, p { margin:0; }
 .input::placeholder { color:#93a3bf; }
 select.input { appearance:none; padding-right:36px; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23c9d6ea' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500 6 6l4.500-4.500'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
 select.input option { background:#101c36; color:var(--ink); }
-.number { width:112px; }
+.number { width:120px; }
 .row button { cursor:pointer; } .order { min-width:118px; }
 .row button.main { background:linear-gradient(180deg,#fff,#d9e6fb); color:#0a1530; font-weight:650; padding:0 22px; margin-bottom:14px; box-shadow:inset 0 1px 0 #fff, 0 6px 18px rgba(0,6,24,.35); }
 .row button.main:hover { background:#fff; }
@@ -244,7 +244,7 @@ th { font-weight:400; }
     <div class="row">
       <label class="field">Sort by<select class="input" id="b-sort"></select></label>
       <div class="field"><span>Order</span><button type="button" class="order" id="b-order"></button></div>
-      <label class="field" title="Hides champions with fewer games than this in the lane, whose win rates are less dependable.">Minimum games<input class="input number" id="b-min" type="number" min="1" step="500" value="1000"></label>
+      <label class="field" title="Hides champions with fewer games than this in the lane, whose win rates are less dependable.">Minimum games<input class="input number" id="b-min" type="number" min="1" step="5000" value="100000"></label>
     </div>
   </div>
   <div class="results glass">
@@ -508,8 +508,8 @@ function sortRows(rows, key, down) {
   return down === usual ? sorted : sorted.reverse();
 }
 class SortTable {
-  constructor(prefix, columns, changed, pick) {
-    Object.assign(this, {columns, changed, pick, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
+  constructor(prefix, columns, changed, pickTip, pick) {
+    Object.assign(this, {columns, changed, pickTip, pick, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
     this.select.append(...[...columns.filter(c => c.key !== "name"), columns[0]].map(c => new Option(c.option, c.key)));
     this.select.onchange = () => this.sort(this.select.value);
     this.order.onclick = () => this.sort(this.key, !this.down);
@@ -549,7 +549,7 @@ class SortTable {
           if (byKey.has(r.key)) img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${byKey.get(r.key).image}`;
           const pick = this.pick && byKey.has(r.key), who = document.createElement(pick ? "button" : "span");
           who.className = "who"; who.textContent = r.name;
-          if (pick) { who.type = "button"; tr.className = "pick"; tr.title = "Show my build against " + r.name; tr.onclick = () => this.pick(r); }
+          if (pick) { who.type = "button"; tr.className = "pick"; tr.title = this.pickTip(r.name); tr.onclick = () => this.pick(r); }
           box.append(pos, img, who);
           if (r.key === trophyKey) { box.insertAdjacentHTML("beforeend", TROPHY); box.querySelector("title").textContent = trophyText; }
           td.append(box);
@@ -570,14 +570,16 @@ const cTable = new SortTable("c", [
   {key:"low", head:"Likely range", option:"Most reliable counter", tip:RANGE_TIP, show:range},
   {key:"gold", head:"Gold lead at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
   gamesColumn,
-  {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters, r => showBuild(byKey.get(r.key)));
+  {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters,
+  name => "Show my build against " + name, r => showBuild("c", shown.champion, RANKS.indexOf(rankOf("c")), byKey.get(r.key)));
 const bTable = new SortTable("b", [
   {key:"name", head:"Champion", option:"Champion name"},
   {key:"rate", head:"Win rate", option:"Win rate", show:r => percent(r.rate, 2)},
   {key:"low", head:"Likely range", option:"Most reliable win rate", tip:RANGE_TIP, show:range},
   {...gamesColumn},
   {key:"pick", head:"Pick rate", option:"Pick rate", tip:"Share of all games in which the champion is played in this lane.", show:r => percent(r.pick, 1)},
-  {key:"ban", head:"Ban rate", option:"Ban rate", tip:"Share of all games in which the champion is banned, whatever the lane.", show:r => percent(r.ban, 1)}], drawBest);
+  {key:"ban", head:"Ban rate", option:"Ban rate", tip:"Share of all games in which the champion is banned, whatever the lane.", show:r => percent(r.ban, 1)}], drawBest,
+  name => "Show the recommended build for " + name, r => showBuild("b", byKey.get(r.key), RANKS.indexOf(ranking.rank)));
 
 // ------------------------------------------------------------ shared controls
 for (const [prefix, draw] of [["c", drawCounters], ["b", drawBest], ["d", drawBuild]]) {
@@ -605,7 +607,7 @@ const minimum = (id, fallback) => { const n = parseFloat($(id).value); return n 
 // ------------------------------------------------------------ settings
 const SETTINGS = "rift-helper-settings", TABLES = {c:cTable, b:bTable};
 function saveSettings() {
-  const all = {};
+  const all = {v:2};
   for (const p of ["c", "b", "d"]) {
     all[p] = {role:roleOf(p).file, rank:rankOf(p).code};
     if (TABLES[p]) Object.assign(all[p], {sort:TABLES[p].key, down:TABLES[p].down, min:$(p + "-min").value});
@@ -624,7 +626,7 @@ function loadSettings() {
     if (role >= 0) setRole(p, role);
     if (rank >= 0) $(p + "-rank").value = rank;
     if (t && t.columns.some(c => c.key === s.sort)) { t.key = s.sort; t.down = typeof s.down === "boolean" ? s.down : usualDown(s.sort); t.heads(); }
-    if (t) number(p + "-min", s.min);
+    if (t && (p !== "b" || all.v === 2)) number(p + "-min", s.min);   // before v2 the lane list started at 1,000 games
   }
   if (all?.c) { number("c-pick", all.c.pick); $("c-only").checked = all.c.only !== false; }
 }
@@ -846,7 +848,7 @@ function drawBest() {
   if (!all.length) say("best", `No ${rank.name} games found for ${lane.name}. Try All Ranks.`, true);
   else if (!rows.length) say("best", `No champion has ${whole(least)} games in this lane. Lower Minimum games, or pick All Ranks.`, true);
   else if (data.matches < 20000) say("best", `Small sample: ${whole(data.matches)} games so far. Try All Ranks or an earlier patch for steadier numbers.`, true);
-  else say("best", CREDITS);
+  else say("best", "Click a champion to see its recommended build. " + CREDITS);
 }
 $("b-rank").onchange = $("b-patch").onchange = () => showRanking();
 $("refresh").onclick = () => showRanking(true);
@@ -997,17 +999,17 @@ async function getBuild() {
 $("d-form").onsubmit = e => { e.preventDefault(); getBuild(); };
 $("d-rank").onchange = () => drawBuild();
 $("d-patch").onchange = () => { if (shownBuild) getBuild(); };
-// From the Counters tab: the build for the champion on show, with the same role, rank and patch.
-function showBuild(enemy) {
-  setRole("d", ROLES.indexOf(roleOf("c")));
-  $("d-rank").value = $("c-rank").value; $("d-patch").value = $("c-patch").value;
-  $("d-champion").value = shown.champion.name; $("d-enemy").value = enemy?.name ?? "";
+// Opens a champion's build from another tab ("c" or "b"), with that tab's role, rank and patch.
+function showBuild(from, champion, rank, enemy) {
+  setRole("d", ROLES.indexOf(roleOf(from)));
+  $("d-rank").value = rank; $("d-patch").value = $(from + "-patch").value;
+  $("d-champion").value = champion.name; $("d-enemy").value = enemy?.name ?? "";
   for (const id of ["d-champion", "d-enemy"]) $(id).dispatchEvent(new Event("filled"));
   saveSettings();
   openTab("builds"); $("tab-builds").focus();
   getBuild();
 }
-$("c-builds").onclick = () => showBuild(null);
+$("c-builds").onclick = () => showBuild("c", shown.champion, RANKS.indexOf(rankOf("c")));
 picker("d-champion", () => getBuild());
 picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
 
