@@ -99,7 +99,9 @@ th { font-weight:400; }
 .name img { width:34px; height:34px; border-radius:11px; background:var(--well); }
 .name svg { width:21px; height:21px; flex:none; filter:drop-shadow(0 0 7px rgba(255,200,50,.55)); }
 .pos { min-width:27px; text-align:right; color:var(--muted); font-weight:400; }
-.titleline { display:flex; align-items:center; gap:8px; min-height:36px; }
+.titleline { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:36px; }
+.to-builds { margin-left:auto; height:38px; padding:0 18px; border:0; border-radius:99px; font-weight:600; cursor:pointer; background:rgba(255,255,255,.13); box-shadow:inset 0 1px 1px rgba(255,255,255,.4), inset 0 0 0 1px var(--hair); transition:background .15s; }
+.to-builds:hover { background:rgba(255,255,255,.22); }
 .star { flex:none; width:36px; height:36px; padding:6px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); cursor:pointer; transition:background .15s, color .15s; }
 .star:hover { background:var(--well); color:var(--gold); }
 .star svg { display:block; width:24px; height:24px; fill:transparent; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; transition:transform .32s var(--spring), fill .15s; }
@@ -212,7 +214,7 @@ th { font-weight:400; }
   </div>
   <div class="results glass">
     <div class="view" id="c-list">
-      <div class="heading"><div class="titleline"><h1 id="c-title">Pick a champion and a role</h1><button type="button" class="star" id="c-star" hidden></button></div>
+      <div class="heading"><div class="titleline"><h1 id="c-title">Pick a champion and a role</h1><button type="button" class="star" id="c-star" hidden></button><button type="button" class="to-builds" id="c-builds" hidden>Show Recommended Builds</button></div>
         <p id="c-sub">Counters are the champions that win most often against yours in the same role.</p></div>
       <div class="scroll"><table class="list" id="c-table"><thead></thead><tbody></tbody></table></div>
     </div>
@@ -696,7 +698,7 @@ function drawCounters() {
   const rows = table.rows.filter(r => r.games >= least && r.share * 100 >= pick && (!only || r.wins * 2 > r.games));
   const favorite = favorites.find(f => f.key === shown.champion.key);
   if (favorite && table.total && favorite.role !== role.file) { favorite.role = role.file; saveFavorites(); }
-  setStar($("c-star"), shown.champion); $("c-star").hidden = false;
+  setStar($("c-star"), shown.champion); $("c-star").hidden = $("c-builds").hidden = false;
   const first = sortRows(rows, "rate", true)[0];
   cTable.fill(rows, first && first.wins * 2 > first.games ? first.key : null, "#1 counter: the highest win rate against your champion in this list", "danger", "good");
 
@@ -903,6 +905,15 @@ async function getBuild() {
 $("d-form").onsubmit = e => { e.preventDefault(); getBuild(); };
 $("d-rank").onchange = () => drawBuild();
 $("d-patch").onchange = () => { if (shownBuild) getBuild(); };
+// From the Counters tab: the general build for the champion on show, with the same role, rank and patch.
+$("c-builds").onclick = () => {
+  setRole("d", ROLES.indexOf(roleOf("c")));
+  $("d-rank").value = $("c-rank").value; $("d-patch").value = $("c-patch").value;
+  $("d-champion").value = shown.champion.name; $("d-enemy").value = "";
+  for (const id of ["d-champion", "d-enemy"]) $(id).dispatchEvent(new Event("filled"));
+  openTab("builds"); $("tab-builds").focus();
+  getBuild();
+};
 picker("d-champion", () => getBuild());
 picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
 
