@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060c1a">
 <title>Rift Helper</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1a33'/%3E%3Cpath d='M6 8h5l6 8-6 8H6l6-8z' fill='%234d9bff'/%3E%3Cpath d='M26 8h-4l-4 5 2 3-2 3 4 5h4l-6-8z' fill='%23ff6b6b'/%3E%3C/svg%3E">
 <style>
@@ -10,7 +11,7 @@
   --ink:#f4f8ff; --muted:#b3c1d8; --good:#6fe8c6; --danger:#ff9a94;
   --tint:rgba(9,17,36,.5); --well:rgba(255,255,255,.08); --hair:rgba(255,255,255,.1);
   --spring:cubic-bezier(.3,1.35,.5,1); color-scheme:dark; }
-* { box-sizing:border-box; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { height:100%; margin:0; }
 body { background:var(--night); color:var(--ink); font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; overflow:hidden; }
 button, input, select { font:inherit; color:inherit; }
@@ -165,12 +166,67 @@ th { font-weight:400; }
 .skills .ult td.on { background:linear-gradient(180deg,#ff8a80,#d63a48); }
 
 @media (max-width:900px) { .cards, .top { grid-template-columns:1fr; } .brand { justify-content:center; margin:0; } .tabs { justify-self:center; } }
-@media (max-width:760px), (max-height:640px) {
-  body { overflow:auto; height:auto; } .app { height:auto; min-height:100%; } .page, .build, .results { min-height:auto; overflow:visible; flex:none; }
-  .scroll { overflow-x:auto; } }
-@media (max-width:640px) {
-  .app { padding:10px; } .tabs { grid-auto-columns:minmax(0,1fr); border-radius:26px; } .thumb, .tabs button { border-radius:22px; } .tabs { justify-self:stretch; } .tabs button { padding:7px 6px; font-size:13px; line-height:1.25; white-space:normal; } .pair, .later { grid-template-columns:1fr; } .build { margin:0; padding:0; }
-  .controls { padding:16px 16px 2px; } .roles span { padding:0 9px; } .card { padding:16px; } .slot { gap:10px; } }
+.more-button { display:none !important; }
+@media (pointer:coarse) { .input, .picker .input { font-size:16px; } }   /* smaller text makes iPhones zoom in when a field is tapped */
+
+/* Short windows, such as a phone held sideways: the whole page scrolls */
+@media (max-height:640px), (max-width:760px) {
+  html, body { height:auto; } body { overflow:visible; -webkit-text-size-adjust:100%; } .rift { height:100lvh; }
+  .app { height:auto; min-height:100vh; min-height:100dvh; padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); }
+  .page, .build, .results, .view { min-height:auto; overflow:visible; flex:none; } .build { margin:0; padding:0; }
+  .scroll { overflow-x:auto; } .list th { position:static; } .menu { max-height:min(324px,46vh); } #c-list, #c-favorites, #d-build { scroll-margin-top:12px; } }
+
+/* Phones: tabs at the thumb, one-column controls, and rows in place of wide tables */
+@media (max-width:760px) {
+  .app { padding:max(12px,env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom)); gap:12px; }
+  .page, .build, .stack, .cards, .pair { gap:12px; }
+  .top { display:block; z-index:6; } .brand { justify-content:center; margin:2px 0; }
+  .tabs { position:fixed; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); grid-auto-columns:minmax(0,1fr); border-radius:30px; --tint:rgba(13,24,50,.95); }
+  .tabs button { min-height:50px; padding:5px 4px; font-size:13px; line-height:1.2; white-space:normal; border-radius:25px; } .tabs .thumb { border-radius:25px; }
+
+  .controls { padding:16px 16px 4px; border-radius:24px; }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 12px; }
+  .row > .field:has(.picker), .row > .field:has(.roles), .row > .main, .more > .field:first-child { grid-column:1 / -1; }
+  .input, .picker .input, .number, .order, .row button { width:100%; height:46px; min-width:0; }
+  .picker .clear { width:40px; height:40px; right:3px; top:3px; } .picker .input { padding-right:46px; }
+  .menu { width:100%; max-height:min(300px,42vh); } .menu li { padding:7px 8px; }
+  .roles { grid-auto-columns:minmax(0,1fr); } .roles span { height:46px; line-height:46px; padding:0; font-size:14px; }
+  .row button.favorites, .more-button { display:flex !important; align-items:center; justify-content:center; gap:8px; margin:0 0 14px; padding:0 8px; }
+  .more-button svg { width:12px; height:8px; transition:transform .25s; } .more-button[aria-expanded=true] svg { transform:rotate(180deg); }
+  .more:not(.open) { display:none; }
+  .check { height:46px; } #best .main { grid-column:1; } #best .more-button { grid-column:2; }
+
+  /* No live blur behind tall panels: it makes phones stutter while scrolling */
+  .results, .card, .versus, #status { -webkit-backdrop-filter:none; backdrop-filter:none; --tint:rgba(9,17,36,.7); border-radius:24px; }
+  .heading { padding:16px 16px 12px; } h1 { font-size:21px; } #c-list, #c-favorites, #b-title, #d-build { scroll-margin-top:12px; }
+  .titleline { gap:4px; } .titleline h1 { flex:0 1 auto; min-width:0; } .star { width:44px; height:44px; padding:10px; margin:-4px 0; }
+  .to-builds { order:3; width:100%; margin:6px 0 8px; height:46px; }
+
+  .list, .list tbody { display:block; } .list thead { display:none; }
+  .list tr { display:grid; grid-template-columns:minmax(92px,1.6fr) minmax(0,1.12fr) minmax(0,.9fr) minmax(62px,1fr); gap:9px 6px; padding:12px 16px; border-top:1px solid var(--hair); }
+  .list td, .list td:first-child, .list td:last-child { display:block; height:auto; padding:0; border:0; text-align:left; font-size:13px; }
+  .list td:first-child { grid-column:1 / span 3; } .list td.rate { align-self:center; text-align:right; font-size:17px; }
+  .list td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:12px; line-height:1.35; }
+  .list td.twin { display:none; } .list td.by, .list td.by::before { color:var(--ink); font-weight:650; }
+  .list tbody tr:hover td { background:none; } .list tr.pick:hover .who { text-decoration:none; } .list tr.pick:active { background:rgba(255,255,255,.09); }
+  .pos { min-width:20px; } .name { gap:10px; font-size:15px; } .name .who { min-width:0; white-space:normal; line-height:1.2; } .name img { width:38px; height:38px; flex:none; }
+  .tiles { grid-template-columns:1fr; gap:10px; padding:2px 14px 16px; } .tile .star { margin-top:-22px; right:6px; }
+
+  .versus { padding:14px 16px; gap:14px; align-items:flex-start; } .versus .faces { flex:none; } .versus .faces img { width:46px; height:46px; border-radius:15px; }
+  .card { padding:16px; } .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .pair .items { gap:8px; } .pair .item { width:auto; flex:1 1 56px; } .later { grid-template-columns:1fr; gap:14px; }
+  .slot { gap:12px; } .slot div, .key div { min-width:0; width:172px; }
+  .skills, .skills table, .skills tbody { display:block; } .skills tr { display:flex; flex-wrap:wrap; gap:6px; padding:12px 0; border-top:1px solid var(--hair); }
+  .skills th { flex:1 0 100%; min-width:0; padding:0 0 3px; } .skills td { display:none; } .skills td.on { display:grid; place-items:center; width:38px; height:34px; }
+
+  /* Loading and problems stay in sight above the tabs; everything else waits at the end of the page */
+  #status { padding:12px 16px; font-size:13px; } #status:empty { display:none; }
+  #status.problem, #status.busy { position:fixed; left:12px; right:12px; bottom:calc(82px + env(safe-area-inset-bottom)); z-index:5; font-size:14px; background:#16233f; }
+  .app:has(#status.problem) { padding-bottom:calc(168px + env(safe-area-inset-bottom)); }
+}
+@media (max-width:375px) { .list td.rate { font-size:16px; } .list td, .list td:first-child, .list td:last-child { font-size:12.500px; } .list td[data-label]::before { font-size:11.500px; } }
+@media (max-width:350px) { .roles span { font-size:12.500px; } .pair { grid-template-columns:1fr; } .list tr { padding:12px; gap:9px 4px; grid-template-columns:92px minmax(0,1.200fr) minmax(0,1fr) 56px; }
+  .list td.rate { font-size:15px; margin-left:-10px; }
+  .list td, .list td:first-child, .list td:last-child { font-size:11.500px; } .list td[data-label]::before { font-size:11px; } .tabs button { font-size:11.500px; padding:5px 2px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -209,8 +265,9 @@ th { font-weight:400; }
       <fieldset class="field"><legend>Role</legend><div class="roles" id="c-roles"></div></fieldset>
       <button class="main" id="find">Find counters</button>
       <button type="button" class="favorites" id="favorites" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.9 6.45.88-4.72 4.5 1.17 6.42L12 17.36 6.25 20.500l1.170-6.420L2.700 9.580l6.450-.880z"/></svg><span id="fav-label">Favorites</span></button>
+      <button type="button" class="more-button" aria-expanded="false" aria-controls="c-more">Filters and sort <svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
     </form>
-    <div class="row">
+    <div class="row more" id="c-more">
       <label class="field">Sort by<select class="input" id="c-sort"></select></label>
       <div class="field"><span>Order</span><button type="button" class="order" id="c-order"></button></div>
       <label class="field">Rank<select class="input" id="c-rank"></select></label>
@@ -240,8 +297,9 @@ th { font-weight:400; }
       <label class="field">Rank<select class="input" id="b-rank"></select></label>
       <label class="field">Patch<select class="input" id="b-patch"><option value="">Newest</option></select></label>
       <button type="button" class="main" id="refresh">Refresh</button>
+      <button type="button" class="more-button" aria-expanded="false" aria-controls="b-more">Filters and sort <svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
     </div>
-    <div class="row">
+    <div class="row more" id="b-more">
       <label class="field">Sort by<select class="input" id="b-sort"></select></label>
       <div class="field"><span>Order</span><button type="button" class="order" id="b-order"></button></div>
       <label class="field" title="Hides champions with fewer games than this in the lane, whose win rates are less dependable.">Minimum games<input class="input number" id="b-min" type="number" min="1" step="5000" value="100000"></label>
@@ -477,8 +535,18 @@ function expandRanking({lanes, time, matches, banTotal}) {
 const TABS = ["counters", "best", "builds"], notes = {counters:["", false], best:["", false], builds:["", false]};
 let activeTab = "counters";
 function say(tab, text, problem = false) { notes[tab] = [text, problem]; if (tab === activeTab) showNote(); }
-function showNote() { const [text, problem] = notes[activeTab]; $("status").textContent = text; $("status").classList.toggle("problem", problem); }
+function showNote() { const [text, problem] = notes[activeTab]; $("status").textContent = text; $("status").classList.toggle("problem", problem); $("status").classList.toggle("busy", text.endsWith("\u2026")); }
+const phone = matchMedia("(max-width:760px)"), scrolls = matchMedia("(max-width:760px), (max-height:640px)"), places = {};
+// Where the whole page scrolls, the results start below the controls, so go to them once they are there.
+function reveal(id) {
+  if (!scrolls.matches) return;
+  if (document.activeElement?.matches("input")) document.activeElement.blur();      // puts the keyboard away
+  $(id).scrollIntoView({block:"start"});
+}
+for (const b of document.querySelectorAll(".more-button")) b.onclick = () =>
+  b.setAttribute("aria-expanded", String($(b.getAttribute("aria-controls")).classList.toggle("open")));
 function openTab(name) {
+  places[activeTab] = scrollY;
   activeTab = name;
   for (const t of TABS) {
     $(t).hidden = t !== name;
@@ -487,6 +555,7 @@ function openTab(name) {
   }
   document.querySelector(".tabs").style.setProperty("--i", TABS.indexOf(name));
   showNote();
+  scrollTo(0, places[name] ?? 0);
   if (name === "best" && !ranking) showRanking();
 }
 for (const t of TABS) {
@@ -555,7 +624,10 @@ class SortTable {
           td.append(box);
         } else {
           td.textContent = c.show(r);
+          if (c.key !== "rate") td.dataset.label = c.short ?? c.head;
           if (c.key === "rate") td.className = "rate " + (r.wins * 2 > r.games ? aboveClass : r.wins * 2 < r.games ? belowClass : "");
+          if (c.key === "yours") td.classList.add("twin");      // 100% minus the other one, so phones leave it out
+          if (c.key === this.key && c.key !== "rate") td.classList.add("by");
         }
       }
       return tr;
@@ -568,7 +640,7 @@ const cTable = new SortTable("c", [
   {key:"rate", head:"Counter win rate", option:"Counter win rate", show:r => percent(r.rate, 2)},
   {key:"yours", head:"Your win rate", option:"Your win rate", show:r => percent(r.yours, 2)},
   {key:"low", head:"Likely range", option:"Most reliable counter", tip:RANGE_TIP, show:range},
-  {key:"gold", head:"Gold lead at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
+  {key:"gold", head:"Gold lead at 15", short:"Gold at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
   gamesColumn,
   {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters,
   name => "Show my build against " + name, r => showBuild("c", shown.champion, RANKS.indexOf(rankOf("c")), byKey.get(r.key)));
@@ -732,7 +804,7 @@ function openFavorites(open) {
   favoritesOpen = open;
   $("favorites").setAttribute("aria-pressed", String(open));
   $("c-favorites").hidden = !open; $("c-list").hidden = open;
-  if (open) { if (champions.length) say("counters", ""); return drawFavorites(); }
+  if (open) { if (champions.length) say("counters", ""); drawFavorites(); return reveal("c-favorites"); }
   if (shown) drawCounters(); else say("counters", champions.length ? "Pick a champion and a role." : notes.counters[0], champions.length ? false : notes.counters[1]);
 }
 function drawFavorites() {
@@ -782,6 +854,7 @@ async function search(champion) {
     shown = {champion, stats};
     cTable.columns[2].head = champion.name + " win rate"; cTable.heads();
     openFavorites(false);
+    if (activeTab === "counters") reveal("c-list");
   } catch (e) { if (mine === searchNumber) say("counters", e.message, true); }
   finally { if (mine === searchNumber) $("find").disabled = false; }
 }
@@ -993,6 +1066,7 @@ async function getBuild() {
     shownBuild = {champion, enemy, stats, data, spells};
     drawBuild();
     $("d-build").scrollTop = 0;
+    if (activeTab === "builds") reveal("d-build");
   } catch (e) { if (mine === buildNumber) say("builds", e.message, true); }
   finally { if (mine === buildNumber) $("generate").disabled = false; }
 }
@@ -1006,7 +1080,7 @@ function showBuild(from, champion, rank, enemy) {
   $("d-champion").value = champion.name; $("d-enemy").value = enemy?.name ?? "";
   for (const id of ["d-champion", "d-enemy"]) $(id).dispatchEvent(new Event("filled"));
   saveSettings();
-  openTab("builds"); $("tab-builds").focus();
+  openTab("builds"); $("tab-builds").focus({preventScroll:true});
   getBuild();
 }
 $("c-builds").onclick = () => showBuild("c", shown.champion, RANKS.indexOf(rankOf("c")));
@@ -1016,7 +1090,7 @@ picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
 // ------------------------------------------------------------ glass
 /* Bends the backdrop near each panel's rim, like the edge of a thick lens. Only Chromium browsers can
    run an SVG filter on a backdrop; everywhere else the blurred glass from the stylesheet stays. */
-if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency:reduce)").matches) {
+if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency:reduce)").matches && !phone.matches && matchMedia("(pointer:fine)").matches) {
   let count = 0;
   const bend = el => {
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), size = w + "x" + h;
