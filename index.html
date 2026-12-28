@@ -91,13 +91,31 @@ th { font-weight:400; }
 .list th button:hover { color:var(--ink); }
 .list th button:focus-visible { outline-offset:-3px; border-radius:10px; }
 .list th[aria-sort] button { color:var(--ink); font-weight:650; }
-.list th:first-child, .list td:first-child { text-align:left; } .list th:first-child button { padding-left:74px; }
+.list th:first-child, .list td:first-child { text-align:left; } .list th:first-child button { padding-left:109px; }
 .list td { padding:0 14px; height:48px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--hair); }
 .list td:first-child { padding-left:24px; } .list td:last-child, .list th:last-child button { padding-right:24px; }
 .list tbody tr:hover td { background:rgba(255,255,255,.07); }
 .name { display:flex; align-items:center; gap:12px; font-weight:600; }
 .name img { width:34px; height:34px; border-radius:11px; background:var(--well); }
 .name svg { width:21px; height:21px; flex:none; filter:drop-shadow(0 0 7px rgba(255,200,50,.55)); }
+.pos { min-width:27px; text-align:right; color:var(--muted); font-weight:400; }
+.titleline { display:flex; align-items:center; gap:8px; min-height:36px; }
+.star { flex:none; width:36px; height:36px; padding:6px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); cursor:pointer; transition:background .15s, color .15s; }
+.star:hover { background:var(--well); color:var(--gold); }
+.star svg { display:block; width:24px; height:24px; fill:transparent; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; transition:transform .32s var(--spring), fill .15s; }
+.star[aria-pressed=true] { color:var(--gold); } .star[aria-pressed=true] svg { fill:var(--gold); filter:drop-shadow(0 0 6px rgba(255,200,50,.5)); }
+.star:active svg { transform:scale(.82); }
+.row button.favorites { margin:0 0 14px auto; display:flex; align-items:center; gap:8px; }
+.favorites svg { width:18px; height:18px; fill:var(--gold); stroke:var(--gold); stroke-width:1.6; stroke-linejoin:round; }
+.row button.favorites[aria-pressed=true] { background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.14)); box-shadow:inset 0 1px 1px rgba(255,255,255,.7), inset 0 -1px 1px rgba(255,255,255,.25), 0 4px 14px rgba(0,6,24,.35); }
+.view { flex:1; min-height:0; display:flex; flex-direction:column; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; padding:4px 24px 24px; margin:0; list-style:none; }
+.tile { position:relative; }
+.tile .open { width:100%; display:flex; align-items:center; gap:13px; padding:11px 54px 11px 12px; border:0; border-radius:20px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); text-align:left; cursor:pointer; transition:background .15s; }
+.tile .open:hover { background:rgba(255,255,255,.16); }
+.tile img { width:50px; height:50px; border-radius:15px; background:var(--well); flex:none; }
+.tile b { display:block; font-size:15px; font-weight:650; } .tile small { color:var(--muted); font-size:13px; }
+.tile .star { position:absolute; right:10px; top:50%; margin-top:-18px; }
 .rate { font-weight:700; } .good { color:var(--good); } .danger { color:var(--danger); }
 #status { flex:none; border-radius:99px; padding:9px 24px; color:var(--muted); min-height:38px; }
 #status.problem { color:var(--danger); }
@@ -180,6 +198,7 @@ th { font-weight:400; }
       <div class="field"><label for="champion">Your champion</label><div class="picker" id="c-picker"><input class="input" id="champion" placeholder="Type a name"></div></div>
       <fieldset class="field"><legend>Role</legend><div class="roles" id="c-roles"></div></fieldset>
       <button class="main" id="find">Find counters</button>
+      <button type="button" class="favorites" id="favorites" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.9 6.45.88-4.72 4.5 1.17 6.42L12 17.36 6.25 20.500l1.170-6.420L2.700 9.580l6.450-.880z"/></svg><span id="fav-label">Favorites</span></button>
     </form>
     <div class="row">
       <label class="field">Sort by<select class="input" id="c-sort"></select></label>
@@ -187,13 +206,20 @@ th { font-weight:400; }
       <label class="field">Rank<select class="input" id="c-rank"></select></label>
       <label class="field">Patch<select class="input" id="c-patch"><option value="">Newest</option></select></label>
       <label class="field">Minimum games<input class="input number" id="c-min" type="number" min="1" step="50" value="100"></label>
+      <label class="field" title="Hides opponents your champion rarely meets. 0.5% means 1 of every 200 of your champion's games in this role.">Minimum pick rate %<input class="input number" id="c-pick" type="number" min="0" max="100" step="0.1" value="0.5"></label>
       <label class="check" title="Show only champions that win more than half of their games against yours."><input type="checkbox" id="c-only" checked>Counters only</label>
     </div>
   </div>
   <div class="results glass">
-    <div class="heading"><h1 id="c-title">Pick a champion and a role</h1>
-      <p id="c-sub">Counters are the champions that win most often against yours in the same role.</p></div>
-    <div class="scroll"><table class="list" id="c-table"><thead></thead><tbody></tbody></table></div>
+    <div class="view" id="c-list">
+      <div class="heading"><div class="titleline"><h1 id="c-title">Pick a champion and a role</h1><button type="button" class="star" id="c-star" hidden></button></div>
+        <p id="c-sub">Counters are the champions that win most often against yours in the same role.</p></div>
+      <div class="scroll"><table class="list" id="c-table"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="view" id="c-favorites" hidden>
+      <div class="heading"><div class="titleline"><h1>Favorites</h1></div><p id="fav-sub"></p></div>
+      <div class="scroll"><ul class="tiles" id="fav-tiles"></ul></div>
+    </div>
   </div>
 </section>
 
@@ -331,6 +357,7 @@ async function loadChampions() {
     patches = found; champions = list; byKey = new Map(list.map(c => [c.key, c]));
     for (const id of ["c-patch", "b-patch", "d-patch"]) for (const v of found) $(id).add(new Option(patchName(v), v));
     say("counters", "Ready. " + list.length + " champions loaded."); say("best", ""); say("builds", "");
+    if (favoritesOpen) drawFavorites();
     return true;
   } catch (e) {
     say("counters", e.message + " Press Find counters to retry.", true);
@@ -409,11 +436,12 @@ for (const t of TABS) {
 
 // ------------------------------------------------------------ sortable tables
 const TROPHY = '<svg viewBox="0 0 20 20" role="img"><title></title><g fill="none" stroke="#ffc832" stroke-width="1.7"><path d="M4.9 3.2H3.4a2 2 0 0 0-2 2.2c.2 2.6 2 4.3 4.6 4.6"/><path d="M15.1 3.2h1.5a2 2 0 0 1 2 2.2c-.2 2.6-2 4.3-4.6 4.6"/></g><path fill="#ffc832" d="M4.6 1.4h10.8c0 7.100-2 10.400-4.400 10.900v2.500h2.200v1.700H6.800v-1.700H9v-2.500C6.600 11.800 4.600 8.500 4.600 1.400z"/><path fill="#ffe88c" d="M6.400 2.800H8v5H7.200C6.600 6.400 6.400 4.500 6.400 2.800z"/><path fill="#cd9119" d="M5.200 16.400h9.600v2.400H5.200z"/></svg>';
-// Ties go to the champion with more games, then to the alphabet, so the order is always the same.
+// Ties go to the champion with more games, then to the alphabet. The other direction is the same list upside down.
+const usualDown = key => key !== "name" && key !== "yours";
 function sortRows(rows, key, down) {
-  const sign = down ? -1 : 1, byName = (a, b) => a.name.localeCompare(b.name);
-  return [...rows].sort(key === "name" ? (a, b) => sign * byName(a, b)
-    : (a, b) => sign * (a[key] - b[key]) || b.games - a.games || byName(a, b));
+  const usual = usualDown(key), sign = usual ? -1 : 1, byName = (a, b) => a.name.localeCompare(b.name);
+  const sorted = [...rows].sort(key === "name" ? byName : (a, b) => sign * (a[key] - b[key]) || b.games - a.games || byName(a, b));
+  return down === usual ? sorted : sorted.reverse();
 }
 class SortTable {
   constructor(prefix, columns, changed) {
@@ -431,7 +459,7 @@ class SortTable {
     this.table.tHead.append(row);
     this.heads();
   }
-  sort(key, down = key !== "name" && key !== "yours") { this.key = key; this.down = down; this.heads(); this.changed(); }
+  sort(key, down = usualDown(key)) { this.key = key; this.down = down; this.heads(); this.changed(); }
   heads() {
     this.select.value = this.key;
     this.order.textContent = this.key === "name" ? (this.down ? "Z to A" : "A to Z") : (this.down ? "High to low" : "Low to high");
@@ -444,16 +472,18 @@ class SortTable {
   // The trophy belongs to one champion, wherever the current sort puts it.
   fill(rows, trophyKey, trophyText, aboveClass, belowClass) {
     this.rows = sortRows(rows, this.key, this.down);
+    const place = new Map(sortRows(rows, this.key, usualDown(this.key)).map((r, i) => [r.key, i + 1]));
     this.table.tBodies[0].replaceChildren(...this.rows.map(r => {
       const tr = document.createElement("tr");
       for (const c of this.columns) {
         const td = tr.insertCell();
         if (c.key === "name") {
-          const box = document.createElement("div"), img = document.createElement("img");
+          const box = document.createElement("div"), img = document.createElement("img"), pos = document.createElement("span");
+          pos.className = "pos"; pos.textContent = place.get(r.key);
           box.className = "name"; img.alt = ""; img.loading = "lazy";
           img.onerror = () => { img.onerror = null; img.src = BLANK; };
           if (byKey.has(r.key)) img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${byKey.get(r.key).image}`;
-          box.append(img, r.name);
+          box.append(pos, img, r.name);
           if (r.key === trophyKey) { box.insertAdjacentHTML("beforeend", TROPHY); box.querySelector("title").textContent = trophyText; }
           td.append(box);
         } else {
@@ -473,7 +503,7 @@ const cTable = new SortTable("c", [
   {key:"low", head:"Likely range", option:"Most reliable counter", tip:RANGE_TIP, show:range},
   {key:"gold", head:"Gold lead at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
   gamesColumn,
-  {key:"share", head:"How often", option:"How often you face it", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters);
+  {key:"share", head:"Pick rate", option:"Pick rate", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters);
 const bTable = new SortTable("b", [
   {key:"name", head:"Champion", option:"Champion name"},
   {key:"rate", head:"Win rate", option:"Win rate", show:r => percent(r.rate, 2)},
@@ -496,6 +526,10 @@ for (const [prefix, draw] of [["c", drawCounters], ["b", drawBest], ["d", drawBu
   RANKS.forEach((r, i) => $(prefix + "-rank").add(new Option(r.name, i, r.name === "Emerald+", r.name === "Emerald+")));
   $(prefix + "-rank").title = "All Ranks combines every ranked game from Iron to Challenger, so ranks where more games are played count for more.";
   if ($(prefix + "-min")) $(prefix + "-min").oninput = () => draw();
+}
+function setRole(prefix, i) {
+  document.querySelector(`input[name=${prefix}-role][value="${i}"]`).checked = true;
+  $(prefix + "-roles").style.setProperty("--i", i);
 }
 const roleOf = prefix => ROLES[document.querySelector(`input[name=${prefix}-role]:checked`).value];
 const rankOf = prefix => RANKS[$(prefix + "-rank").value];
@@ -568,6 +602,69 @@ function picker(id, picked) {
   clear.onclick = () => { input.value = ""; clear.hidden = true; input.focus(); if (id === "d-enemy" && shownBuild?.enemy) getBuild(); };
 }
 
+// ---- Favorites: [{key, role}], kept in this browser. role is the one last viewed for that champion.
+const FAVORITES = "lol-counters-favorites", STAR = $("favorites").querySelector("svg").outerHTML;
+let favorites = [], favoritesOpen = false;
+function readFavorites() {
+  try {
+    const seen = new Set(), saved = JSON.parse(localStorage.getItem(FAVORITES) ?? "[]");
+    favorites = saved.filter(f => Number.isInteger(f?.key) && !seen.has(f.key) && seen.add(f.key))
+      .map(f => ({key:f.key, role:ROLES.some(r => r.file === f.role) ? f.role : ROLES[0].file}));
+  } catch (e) { favorites = []; }
+  $("fav-label").textContent = favorites.length ? `Favorites (${favorites.length})` : "Favorites";
+}
+function saveFavorites() {
+  $("fav-label").textContent = favorites.length ? `Favorites (${favorites.length})` : "Favorites";
+  try { localStorage.setItem(FAVORITES, JSON.stringify(favorites)); return true; }
+  catch (e) { return false; }
+}
+function setStar(button, champion) {
+  const on = favorites.some(f => f.key === champion.key);
+  if (!button.firstChild) button.innerHTML = STAR;
+  button.setAttribute("aria-pressed", String(on));
+  button.setAttribute("aria-label", champion.name + " is a favorite");
+  button.title = on ? "Remove from favorites" : "Add to favorites";
+}
+function toggleFavorite(champion, role) {
+  const on = favorites.some(f => f.key === champion.key);
+  favorites = on ? favorites.filter(f => f.key !== champion.key) : [...favorites, {key:champion.key, role}];
+  const saved = saveFavorites();
+  say("counters", champion.name + (on ? " removed from favorites." : " added to favorites.")
+    + (saved ? "" : " This browser is not letting the page save, so favorites will be lost when you close it."), !saved);
+}
+function openFavorites(open) {
+  favoritesOpen = open;
+  $("favorites").setAttribute("aria-pressed", String(open));
+  $("c-favorites").hidden = !open; $("c-list").hidden = open;
+  if (open) { if (champions.length) say("counters", ""); return drawFavorites(); }
+  if (shown) drawCounters(); else say("counters", champions.length ? "Pick a champion and a role." : notes.counters[0], champions.length ? false : notes.counters[1]);
+}
+function drawFavorites() {
+  const known = favorites.filter(f => byKey.has(f.key)).sort((a, b) => nameOf(a.key).localeCompare(nameOf(b.key)));
+  $("fav-sub").textContent = known.length ? "Click a champion to see its counters in the role shown, which is the one you last viewed."
+    : favorites.length ? "Your favorites appear once the champion list has loaded." : "No favorites yet. Search for a champion, then click the star next to its name.";
+  $("fav-tiles").replaceChildren(...known.map(f => {
+    const c = byKey.get(f.key), i = ROLES.findIndex(r => r.file === f.role), li = document.createElement("li"), open = document.createElement("button"),
+      star = document.createElement("button"), img = document.createElement("img"), text = document.createElement("span"), name = document.createElement("b"), role = document.createElement("small");
+    li.className = "tile"; open.type = star.type = "button"; open.className = "open"; star.className = "star";
+    img.alt = ""; img.onerror = () => { img.onerror = null; img.src = BLANK; }; img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`;
+    name.textContent = c.name; role.textContent = ROLES[i].name; text.append(name, role); open.append(img, text);
+    open.onclick = () => { setRole("c", i); search(c); };
+    setStar(star, c);
+    star.onclick = () => { toggleFavorite(c, f.role); drawFavorites(); $("favorites").focus(); };
+    li.append(open, star);
+    return li;
+  }));
+}
+$("favorites").onclick = () => openFavorites(!favoritesOpen);
+$("c-star").onclick = () => { toggleFavorite(shown.champion, roleOf("c").file); setStar($("c-star"), shown.champion); };
+addEventListener("storage", e => {     // changed in another window
+  if (e.key !== FAVORITES && e.key !== null) return;
+  readFavorites();
+  if (favoritesOpen) drawFavorites(); else if (shown) setStar($("c-star"), shown.champion);
+});
+readFavorites();
+
 const matchupCache = new Map();
 let shown = null, searchNumber = 0;
 
@@ -588,15 +685,18 @@ async function search(champion) {
       + ($("c-patch").value ? " on this patch. Pick another patch." : " right now. Try again later."), true);
     shown = {champion, stats};
     cTable.columns[2].head = champion.name + " win rate"; cTable.heads();
-    drawCounters();
+    openFavorites(false);
   } catch (e) { if (mine === searchNumber) say("counters", e.message, true); }
   finally { if (mine === searchNumber) $("find").disabled = false; }
 }
 function drawCounters() {
-  if (!shown) return;
-  const role = roleOf("c"), rank = rankOf("c"), only = $("c-only").checked, least = minimum("c-min", 1), name = shown.champion.name;
+  if (!shown || favoritesOpen) return;      // closing Favorites draws again with the current settings
+  const role = roleOf("c"), rank = rankOf("c"), only = $("c-only").checked, least = minimum("c-min", 1), pick = minimum("c-pick", 0), name = shown.champion.name;
   const table = shown.stats.tables[rank.code + "/" + role.code] ?? {rows:[], total:0, time:""};
-  const rows = table.rows.filter(r => r.games >= least && (!only || r.wins * 2 > r.games));
+  const rows = table.rows.filter(r => r.games >= least && r.share * 100 >= pick && (!only || r.wins * 2 > r.games));
+  const favorite = favorites.find(f => f.key === shown.champion.key);
+  if (favorite && table.total && favorite.role !== role.file) { favorite.role = role.file; saveFavorites(); }
+  setStar($("c-star"), shown.champion); $("c-star").hidden = false;
   const first = sortRows(rows, "rate", true)[0];
   cTable.fill(rows, first && first.wins * 2 > first.games ? first.key : null, "#1 counter: the highest win rate against your champion in this list", "danger", "good");
 
@@ -605,15 +705,15 @@ function drawCounters() {
   $("c-sub").textContent = (table.total ? `${name} wins ${percent(1 - lost / table.total, 1)} of ${whole(table.total)} games in this role. ` : "")
     + `Patch ${patchName(shown.stats.version)}, ${rank.name}, all regions, ranked solo${updated(table.time)}.`;
   if (!table.total) say("counters", `No ${rank.name} games found for ${name} ${role.name}. Try All Ranks or another role.`, true);
-  else if (!rows.length) say("counters", table.rows.some(r => r.games >= least)
-    ? `Nothing beats ${name} here with at least ${least} games. Untick Counters only to see every matchup.`
-    : `No matchup has ${least} games. Lower Minimum games, or pick All Ranks.`, true);
+  else if (!rows.length) say("counters", table.rows.some(r => r.games >= least && r.share * 100 >= pick)
+    ? `Nothing beats ${name} here with at least ${whole(least)} games and a ${pick}% pick rate. Untick Counters only to see every matchup.`
+    : `No matchup has ${whole(least)} games and a ${pick}% pick rate. Lower Minimum games or Minimum pick rate.`, true);
   else if (table.total < 5000) say("counters", `Small sample: ${whole(table.total)} games in total. Try All Ranks or an earlier patch for steadier numbers.`, true);
   else say("counters", CREDITS);
 }
 $("search").onsubmit = e => { e.preventDefault(); searchTyped(); };
 picker("champion", c => search(c));
-$("c-rank").onchange = $("c-only").onchange = () => drawCounters();
+$("c-rank").onchange = $("c-only").onchange = $("c-pick").oninput = () => drawCounters();
 $("c-patch").onchange = () => { if (shown) search(shown.champion); };
 
 // ------------------------------------------------------------ Best win rates tab
