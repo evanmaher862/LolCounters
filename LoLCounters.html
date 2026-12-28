@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoL Counters</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1a33'/%3E%3Cpath d='M6 8h5l6 8-6 8H6l6-8z' fill='%234d9bff'/%3E%3Cpath d='M26 8h-4l-4 5 2 3-2 3 4 5h4l-6-8z' fill='%23ff6b6b'/%3E%3C/svg%3E">
+<style>
+:root { --night:#060c1a; --blue:#2f7dff; --red:#e8434f; --river:#1fc7b6; --gold:#ffc832;
+  --ink:#f4f8ff; --muted:#b3c1d8; --good:#6fe8c6; --danger:#ff9a94;
+  --tint:rgba(9,17,36,.5); --well:rgba(255,255,255,.08); --hair:rgba(255,255,255,.1);
+  --spring:cubic-bezier(.3,1.35,.5,1); color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { background:var(--night); color:var(--ink); font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; overflow:hidden; }
+button, input, select { font:inherit; color:inherit; }
+h1, h2, h3, p { margin:0; }
+[hidden] { display:none !important; }
+:focus-visible { outline:2px solid #a9d3ff; outline-offset:2px; }
+.rift { position:fixed; inset:0; width:100%; height:100%; z-index:-1; }
+
+/* ---- glass ---- */
+.glass { position:relative; border-radius:26px; background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 45%,rgba(255,255,255,.05)),var(--tint);
+  -webkit-backdrop-filter:blur(18px) saturate(170%); backdrop-filter:blur(18px) saturate(170%);
+  box-shadow:0 18px 44px rgba(0,4,16,.38), inset 0 0 22px rgba(255,255,255,.05); }
+.glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.2px; pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 28%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.45));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { :root { --tint:rgba(14,24,46,.94); } }
+@media (prefers-reduced-transparency:reduce) { :root { --tint:rgba(14,24,46,.96); } }
+
+/* ---- frame ---- */
+.app { height:100%; max-width:1320px; margin:0 auto; padding:16px 18px; display:flex; flex-direction:column; gap:14px; }
+.tabs, .roles { position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; }
+.tabs { flex:none; align-self:center; padding:5px; border-radius:99px; z-index:3; }
+.tabs button { position:relative; background:none; border:0; border-radius:99px; color:var(--muted); padding:9px 24px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; transition:color .2s; }
+.tabs button:hover, .tabs [aria-selected=true] { color:var(--ink); }
+.thumb { position:absolute; left:0; top:0; height:100%; width:calc(100% / var(--n)); transform:translateX(calc(var(--i,0) * 100%)); transition:transform .42s var(--spring);
+  border-radius:99px; background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.14)); pointer-events:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.7), inset 0 -1px 1px rgba(255,255,255,.25), 0 4px 14px rgba(0,6,24,.35); }
+.tabs .thumb { left:5px; top:5px; height:calc(100% - 10px); width:calc((100% - 10px) / var(--n)); }
+.page { flex:1; min-height:0; display:flex; flex-direction:column; gap:14px; }
+.controls { flex:none; padding:18px 22px 4px; z-index:2; }
+.row { display:flex; flex-wrap:wrap; gap:0 18px; align-items:flex-end; }
+.field { display:flex; flex-direction:column; gap:6px; margin:0 0 14px; border:0; padding:0; min-width:0; color:var(--muted); }
+.field legend { padding:0; margin-bottom:6px; }
+.input, .row button { height:38px; border:0; border-radius:99px; background:var(--well); color:var(--ink); padding:0 16px;
+  box-shadow:inset 0 1px 2px rgba(0,6,24,.35), inset 0 0 0 1px var(--hair); transition:background .15s; }
+.input:hover, .row button:hover { background:rgba(255,255,255,.14); }
+.input::placeholder { color:#93a3bf; }
+select.input { appearance:none; padding-right:36px; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23c9d6ea' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500 6 6l4.500-4.500'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
+select.input option { background:#101c36; color:var(--ink); }
+.number { width:112px; }
+.row button { cursor:pointer; } .order { min-width:118px; }
+.row button.main { background:linear-gradient(180deg,#fff,#d9e6fb); color:#0a1530; font-weight:650; padding:0 22px; margin-bottom:14px; box-shadow:inset 0 1px 0 #fff, 0 6px 18px rgba(0,6,24,.35); }
+.row button.main:hover { background:#fff; }
+.row button.main:active { transform:scale(.97); }
+.row button:disabled { opacity:.55; cursor:default; }
+.roles { border-radius:99px; background:var(--well); box-shadow:inset 0 1px 2px rgba(0,6,24,.35), inset 0 0 0 1px var(--hair); }
+.roles label { position:relative; }
+.roles input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.roles span { display:block; height:38px; line-height:38px; padding:0 15px; text-align:center; color:var(--muted); border-radius:99px; transition:color .2s; }
+.roles input:hover + span, .roles input:checked + span { color:var(--ink); }
+.roles input:checked + span { font-weight:600; }
+.roles input:focus-visible + span { outline:2px solid #a9d3ff; outline-offset:1px; }
+.check { display:flex; align-items:center; gap:9px; height:38px; margin-bottom:14px; cursor:pointer; }
+.check input { appearance:none; width:42px; height:25px; border-radius:99px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair), inset 0 1px 3px rgba(0,6,24,.5); margin:0; position:relative; cursor:pointer; transition:background .2s; }
+.check input::before { content:""; position:absolute; left:3px; top:3px; width:19px; height:19px; border-radius:50%; background:linear-gradient(180deg,#fff,#d3e0f5); transition:transform .32s var(--spring); }
+.check input:checked { background:var(--blue); } .check input:checked::before { transform:translateX(17px); }
+
+/* ---- champion picker ---- */
+.picker { position:relative; } .picker .input { width:220px; padding-right:36px; }
+.picker .clear { position:absolute; right:5px; top:5px; width:28px; height:28px; padding:0; background:none; box-shadow:none; color:var(--muted); font-size:17px; line-height:1; }
+.menu { position:absolute; left:0; top:calc(100% + 8px); width:260px; max-height:324px; overflow:auto; margin:0; padding:7px; list-style:none; z-index:9; border-radius:20px; color:var(--ink);
+  background:linear-gradient(170deg,#1c2f58,#101d3a); box-shadow:0 20px 50px rgba(0,4,16,.6), inset 0 0 0 1px rgba(255,255,255,.18); scrollbar-width:thin; }
+.menu li { display:flex; align-items:center; gap:10px; padding:5px 8px; border-radius:13px; cursor:pointer; }
+.menu li[aria-selected=true] { background:rgba(255,255,255,.17); }
+.menu img { width:30px; height:30px; border-radius:9px; background:var(--well); }
+
+/* ---- results ---- */
+.results { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.heading { padding:18px 24px 14px; flex:none; }
+h1 { font:650 24px/1.25 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; letter-spacing:-.01em; margin-bottom:2px; }
+.heading p { color:var(--muted); }
+.scroll { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.3) transparent; }
+table { width:100%; border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; }
+th { font-weight:400; }
+.list th { position:sticky; top:0; z-index:1; background:#17233f; padding:0; text-align:right; }
+.list th button { background:none; border:0; color:var(--muted); padding:10px 14px; cursor:pointer; white-space:nowrap; width:100%; text-align:inherit; }
+.list th button:hover { color:var(--ink); }
+.list th button:focus-visible { outline-offset:-3px; border-radius:10px; }
+.list th[aria-sort] button { color:var(--ink); font-weight:650; }
+.list th:first-child, .list td:first-child { text-align:left; } .list th:first-child button { padding-left:74px; }
+.list td { padding:0 14px; height:48px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--hair); }
+.list td:first-child { padding-left:24px; } .list td:last-child, .list th:last-child button { padding-right:24px; }
+.list tbody tr:hover td { background:rgba(255,255,255,.07); }
+.name { display:flex; align-items:center; gap:12px; font-weight:600; }
+.name img { width:34px; height:34px; border-radius:11px; background:var(--well); }
+.name svg { width:21px; height:21px; flex:none; filter:drop-shadow(0 0 7px rgba(255,200,50,.55)); }
+.rate { font-weight:700; } .good { color:var(--good); } .danger { color:var(--danger); }
+#status { flex:none; border-radius:99px; padding:9px 24px; color:var(--muted); min-height:38px; }
+#status.problem { color:var(--danger); }
+
+/* ---- builds ---- */
+.build { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:14px; margin:0 -18px -6px; padding:0 18px 6px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.3) transparent; }
+.versus { flex:none; display:flex; align-items:center; gap:16px; padding:16px 24px; }
+.versus .faces { display:flex; } .versus .faces img { width:58px; height:58px; border-radius:18px; box-shadow:0 0 0 2px rgba(77,155,255,.9); }
+.versus .faces img + img { margin-left:-10px; margin-top:12px; box-shadow:0 0 0 2px rgba(255,107,107,.95); }
+.versus p { color:var(--muted); }
+.cards { flex:none; display:grid; grid-template-columns:minmax(330px,5fr) 7fr; gap:14px; }
+.stack { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.card { padding:18px 22px 20px; min-width:0; }
+.stack > .card:last-child { flex:1; }
+.card h2 { font-size:16px; font-weight:650; } .card .fact { color:var(--muted); margin-bottom:14px; }
+.card h3 { font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+.card h3 img { width:22px; height:22px; }
+.tree + .tree { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); }
+.slot { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; margin-bottom:7px; }
+.slot div { display:flex; gap:7px; min-width:175px; } .slot b { font-weight:600; }
+.rune { width:32px; height:32px; border-radius:50%; opacity:.3; filter:grayscale(1); background:rgba(0,6,24,.4); }
+.rune.on { opacity:1; filter:none; box-shadow:0 0 0 2px rgba(255,255,255,.85), 0 0 14px rgba(120,185,255,.6); }
+.key .rune { width:40px; height:40px; } .key div { gap:5px; }
+.shards { display:flex; flex-wrap:wrap; gap:8px 16px; } .shards span { display:flex; align-items:center; gap:7px; } .shards img { width:24px; height:24px; border-radius:50%; background:rgba(0,6,24,.4); }
+.items { display:flex; flex-wrap:wrap; gap:14px; }
+.item { width:88px; text-align:center; font-size:13px; line-height:1.25; }
+.item img { display:block; width:52px; height:52px; margin:0 auto 7px; border-radius:16px; background:var(--well); box-shadow:0 0 0 1px rgba(255,255,255,.22), 0 6px 14px rgba(0,6,24,.35); }
+.later { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.option { display:flex; align-items:center; gap:10px; margin-bottom:10px; line-height:1.25; min-width:0; }
+.option img { width:40px; height:40px; border-radius:13px; flex:none; background:var(--well); box-shadow:0 0 0 1px rgba(255,255,255,.2); }
+.option small { display:block; color:var(--muted); font-size:12.500px; }
+.priority { display:flex; align-items:center; gap:9px; margin-bottom:14px; } .priority span { color:var(--muted); }
+.keycap { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:10px; font-weight:700; background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.12)); box-shadow:inset 0 1px 1px rgba(255,255,255,.6); }
+.skills { overflow-x:auto; scrollbar-width:thin; } .skills table { border-spacing:4px; }
+.skills th { text-align:left; padding-right:12px; white-space:nowrap; min-width:200px; } .skills th div { display:flex; align-items:center; gap:10px; }
+.skills th img { width:32px; height:32px; border-radius:10px; background:var(--well); }
+.skills td { min-width:32px; height:32px; border-radius:10px; text-align:center; background:rgba(255,255,255,.055); color:transparent; }
+.skills td.on { background:linear-gradient(180deg,#69aaff,#2f6fe8); color:#fff; font-weight:700; box-shadow:inset 0 1px 1px rgba(255,255,255,.6); }
+.skills .ult td.on { background:linear-gradient(180deg,#ff8a80,#d63a48); }
+
+@media (max-width:900px) { .cards { grid-template-columns:1fr; } }
+@media (max-width:760px), (max-height:640px) {
+  body { overflow:auto; height:auto; } .app { height:auto; min-height:100%; } .page, .build, .results { min-height:auto; overflow:visible; flex:none; }
+  .scroll { overflow-x:auto; } }
+@media (max-width:640px) {
+  .app { padding:10px; } .tabs { align-self:stretch; grid-auto-columns:minmax(0,1fr); border-radius:26px; } .thumb, .tabs button { border-radius:22px; } .tabs button { padding:7px 6px; font-size:13px; line-height:1.25; white-space:normal; } .pair, .later { grid-template-columns:1fr; } .build { margin:0; padding:0; }
+  .controls { padding:16px 16px 2px; } .roles span { padding:0 9px; } .card { padding:16px; } .slot { gap:10px; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<!-- Blue side, red side, and the river between them, crossed by three lanes -->
+<svg class="rift" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <radialGradient id="g-blue"><stop offset="0" stop-color="#3b8bff" stop-opacity=".95"/><stop offset=".5" stop-color="#1c4fc4" stop-opacity=".5"/><stop offset="1" stop-color="#0a1c4a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-red"><stop offset="0" stop-color="#ff5a5f" stop-opacity=".9"/><stop offset=".5" stop-color="#a3213f" stop-opacity=".5"/><stop offset="1" stop-color="#3a0b22" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-river" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fc7b6" stop-opacity="0"/><stop offset=".3" stop-color="#1fc7b6" stop-opacity=".55"/><stop offset=".7" stop-color="#2aa6d8" stop-opacity=".55"/><stop offset="1" stop-color="#2aa6d8" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g-lane" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9cc7ff"/><stop offset=".5" stop-color="#e6fffb"/><stop offset="1" stop-color="#ffb3ae"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  <rect width="1600" height="1000" fill="#060c1a"/>
+  <ellipse cx="120" cy="960" rx="900" ry="720" fill="url(#g-blue)"/>
+  <ellipse cx="1500" cy="30" rx="900" ry="700" fill="url(#g-red)"/>
+  <path d="M120 60C480 170 560 380 800 500s380 300 700 440" fill="none" stroke="url(#g-river)" stroke-width="150" filter="url(#soft)"/>
+  <g fill="none" stroke="url(#g-lane)" stroke-width="3" opacity=".42"><path d="M70 940V190Q70 60 200 60H1530"/><path d="M70 940 1530 61"/><path d="M70 941H1400Q1530 940 1530 810V60"/></g>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lenses"></defs></svg>
+
+<div class="app">
+<div class="tabs glass" role="tablist" aria-label="Sections" style="--n:3"><i class="thumb"></i>
+  <button role="tab" id="tab-counters" aria-controls="counters" aria-selected="true">Counters</button>
+  <button role="tab" id="tab-best" aria-controls="best" aria-selected="false" tabindex="-1">Best win rates</button>
+  <button role="tab" id="tab-builds" aria-controls="builds" aria-selected="false" tabindex="-1">Recommended Builds</button>
+</div>
+
+<section class="page" id="counters" role="tabpanel" aria-labelledby="tab-counters">
+  <div class="controls glass">
+    <form class="row" id="search">
+      <div class="field"><label for="champion">Your champion</label><div class="picker" id="c-picker"><input class="input" id="champion" placeholder="Type a name"></div></div>
+      <fieldset class="field"><legend>Role</legend><div class="roles" id="c-roles"></div></fieldset>
+      <button class="main" id="find">Find counters</button>
+    </form>
+    <div class="row">
+      <label class="field">Sort by<select class="input" id="c-sort"></select></label>
+      <div class="field"><span>Order</span><button type="button" class="order" id="c-order"></button></div>
+      <label class="field">Rank<select class="input" id="c-rank"></select></label>
+      <label class="field">Patch<select class="input" id="c-patch"><option value="">Newest</option></select></label>
+      <label class="field">Minimum games<input class="input number" id="c-min" type="number" min="1" step="50" value="100"></label>
+      <label class="check" title="Show only champions that win more than half of their games against yours."><input type="checkbox" id="c-only" checked>Counters only</label>
+    </div>
+  </div>
+  <div class="results glass">
+    <div class="heading"><h1 id="c-title">Pick a champion and a role</h1>
+      <p id="c-sub">Counters are the champions that win most often against yours in the same role.</p></div>
+    <div class="scroll"><table class="list" id="c-table"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="page" id="best" role="tabpanel" aria-labelledby="tab-best" hidden>
+  <div class="controls glass">
+    <div class="row">
+      <fieldset class="field"><legend>Lane</legend><div class="roles" id="b-roles"></div></fieldset>
+      <label class="field">Rank<select class="input" id="b-rank"></select></label>
+      <label class="field">Patch<select class="input" id="b-patch"><option value="">Newest</option></select></label>
+      <button type="button" class="main" id="refresh">Refresh</button>
+    </div>
+    <div class="row">
+      <label class="field">Sort by<select class="input" id="b-sort"></select></label>
+      <div class="field"><span>Order</span><button type="button" class="order" id="b-order"></button></div>
+      <label class="field" title="Hides champions with fewer games than this in the lane, whose win rates are less dependable.">Minimum games<input class="input number" id="b-min" type="number" min="1" step="500" value="1000"></label>
+    </div>
+  </div>
+  <div class="results glass">
+    <div class="heading"><h1 id="b-title">Best win rates by lane</h1>
+      <p id="b-sub">The champions that win most often in each lane.</p></div>
+    <div class="scroll"><table class="list" id="b-table"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="page" id="builds" role="tabpanel" aria-labelledby="tab-builds" hidden>
+  <div class="controls glass">
+    <form class="row" id="d-form">
+      <div class="field"><label for="d-champion">Your champion</label><div class="picker" id="d-picker"><input class="input" id="d-champion" placeholder="Type a name"></div></div>
+      <fieldset class="field"><legend>Role</legend><div class="roles" id="d-roles"></div></fieldset>
+      <div class="field"><label for="d-enemy">Lane opponent (optional)</label><div class="picker" id="e-picker"><input class="input" id="d-enemy" placeholder="Any opponent"></div></div>
+      <button class="main" id="generate">Get build</button>
+    </form>
+    <div class="row">
+      <label class="field">Rank<select class="input" id="d-rank"></select></label>
+      <label class="field">Patch<select class="input" id="d-patch"><option value="">Newest</option></select></label>
+    </div>
+  </div>
+  <div class="build" id="d-build">
+    <div class="versus glass"><div class="faces" id="d-faces"></div><div><h1 id="d-title">Pick a champion, role and rank</h1>
+      <p id="d-sub">Add a lane opponent to get the build that players use in that exact matchup.</p></div></div>
+    <div class="cards" id="d-cards" hidden></div>
+  </div>
+</section>
+<div id="status" class="glass" role="status"></div>
+</div>
+
+<script>
+"use strict";
+/* Data sources
+   Riot Data Dragon: patch list, champion names, icons.
+   u.gg public statistics files:
+     matchups/{patch}/ranked_solo_5x5/{champion}/1.5.0.json
+       [region][rank][role] = [ [ [opponent, OPPONENT's wins, games, _, opponent's total gold lead at 15:00, ...], ... ], time ]
+     champion_ranking/world/{patch}/ranked_solo_5x5/{rank}/1.5.0.json
+       [ {lane: [ [champion, _, wins, games, ...], ... ]}, {champion: bans, total_matches}, time, matches ]
+   "All Ranks" (code 8 / overall) is every rank added together. */
+const DDRAGON = "https://ddragon.leagueoflegends.com", UGG = "https://stats2.u.gg/lol/1.5", WORLD = "12";
+const ROLES = [["Top","4","top"], ["Jungle","1","jungle"], ["Mid","5","mid"], ["ADC","3","adc"], ["Support","2","supp"]]
+  .map(([name, code, file]) => ({name, code, file}));
+const RANKS = [["All Ranks","8","overall"], ["Iron","12","iron"], ["Bronze","7","bronze"], ["Silver","6","silver"],
+  ["Gold","5","gold"], ["Platinum","4","platinum"], ["Emerald","16","emerald"], ["Diamond","3","diamond"],
+  ["Platinum+","10","platinum_plus"], ["Emerald+","17","emerald_plus"], ["Diamond+","11","diamond_plus"],
+  ["Master+","14","master_plus"]].map(([name, code, file]) => ({name, code, file}));
+const NICKNAMES = {asol:"aurelionsol", blitz:"blitzcrank", cait:"caitlyn", cass:"cassiopeia", cho:"chogath", ez:"ezreal",
+  fiddle:"fiddlesticks", gp:"gangplank", heca:"hecarim", heimer:"heimerdinger", j4:"jarvaniv", kass:"kassadin", kat:"katarina",
+  kha:"khazix", kog:"kogmaw", lb:"leblanc", liss:"lissandra", malz:"malzahar", mf:"missfortune", morde:"mordekaiser",
+  morg:"morgana", mundo:"drmundo", naut:"nautilus", tf:"twistedfate", tk:"tahmkench", trynd:"tryndamere", ww:"warwick",
+  wu:"wukong", xin:"xinzhao", yi:"masteryi"};
+const CREDITS = "Click a column heading to sort. Data: u.gg and Riot Data Dragon. Not endorsed by Riot Games.";
+const RANGE_TIP = "With this many games, the true win rate is very likely inside this range. Sorting uses the low end, so champions with few games do not float to the top.";
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";   // shown when an icon is missing
+const $ = id => document.getElementById(id);
+
+// ------------------------------------------------------------ numbers and text
+const percent = (v, digits) => (v * 100).toFixed(digits) + "%";
+const whole = n => n.toLocaleString("en-US");
+const signed = v => { const r = Math.round(Math.abs(v)); return r === 0 ? "0" : (v > 0 ? "+" : "\u2212") + whole(r); };
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+// 95% Wilson score interval; side -1 is the low end, +1 the high end
+function wilson(wins, games, side) {
+  const z = 1.959964, p = wins / games, zz = z * z;
+  return (p + zz / (2 * games) + side * z * Math.sqrt(p * (1 - p) / games + zz / (4 * games * games))) / (1 + zz / games);
+}
+const range = r => percent(r.low, 1) + " \u2013 " + percent(r.high, 1);
+// Data Dragon counts seasons (16.24); the game client shows the year (26.24)
+const patchName = v => { const [a, b] = v.split("."); return (+a >= 15 ? +a + 10 : a) + "." + b; };
+const patchFile = v => v.split(".").slice(0, 2).join("_");
+function updated(time) {
+  const d = new Date(time);
+  return isNaN(d) ? "" : ", updated " + d.toLocaleDateString("en-US", {day:"numeric", month:"short", year:"numeric"});
+}
+
+// ------------------------------------------------------------ loading
+class NotFound extends Error {}
+async function getJson(url) {
+  const host = new URL(url).host, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000);
+  try {
+    let response, text;
+    try {
+      response = await fetch(url, {credentials:"omit", signal:stop.signal});
+      text = await response.text();
+    } catch (e) { throw new Error("Could not load data from " + host + ". Check your internet connection, or an ad blocker that may be stopping it."); }
+    if (response.status === 403 || response.status === 404) throw new NotFound("The statistics server has no data at the expected address.");
+    if (response.status === 429) throw new Error(host + " is limiting requests. Wait a minute and try again.");
+    if (!response.ok) throw new Error(host + " answered with error " + response.status + ". Try again in a few minutes.");
+    try { return JSON.parse(text); }
+    catch (e) { throw new Error(host + " sent something this page cannot read. Try again later."); }
+  } finally { clearTimeout(timer); }
+}
+function parse(reader) {
+  try { return reader(); }
+  catch (e) { throw new Error("u.gg has changed its data format, so this page needs an update."); }
+}
+
+let patches = [], champions = [], byKey = new Map(), championLoad = null;
+const nameOf = key => byKey.has(key) ? byKey.get(key).name : "Champion " + key;
+
+function ensureChampions() {
+  if (champions.length) return Promise.resolve(true);
+  return championLoad ??= loadChampions().finally(() => championLoad = null);
+}
+async function loadChampions() {
+  for (const t of TABS) say(t, "Loading the champion list\u2026");
+  try {
+    const seen = new Set(), found = [];
+    for (const v of await getJson(DDRAGON + "/api/versions.json")) {
+      if (!/^\d+\.\d+\.\d+$/.test(v) || seen.has(patchFile(v))) continue;
+      seen.add(patchFile(v)); found.push(v);
+      if (found.length === 4) break;
+    }
+    if (!found.length) throw new Error("Riot's patch list was empty. Try again later.");
+    const file = await getJson(`${DDRAGON}/cdn/${found[0]}/data/en_US/champion.json`);
+    const list = Object.values(file.data).map(c => ({key:+c.key, id:c.id, name:c.name, image:c.image.full}))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    patches = found; champions = list; byKey = new Map(list.map(c => [c.key, c]));
+    for (const id of ["c-patch", "b-patch", "d-patch"]) for (const v of found) $(id).add(new Option(patchName(v), v));
+    say("counters", "Ready. " + list.length + " champions loaded."); say("best", ""); say("builds", "");
+    return true;
+  } catch (e) {
+    say("counters", e.message + " Press Find counters to retry.", true);
+    say("best", e.message + " Press Refresh to retry.", true);
+    say("builds", e.message + " Press Get build to retry.", true);
+    return false;
+  }
+}
+
+// "Newest" may be a patch that u.gg has no numbers for yet, so the two before it are tried as well.
+async function firstPatchWithData(select, cache, id, load, again) {
+  for (const version of select.value ? [select.value] : patches.slice(0, 3)) {
+    const key = id + "@" + version;
+    if (!again && cache.has(key)) return cache.get(key);
+    try {
+      const data = await load(version);
+      if (data) { data.version = version; cache.set(key, data); return data; }
+    } catch (e) { if (!(e instanceof NotFound)) throw e; }
+  }
+  return null;
+}
+
+async function loadMatchups(champion, version) {
+  const raw = await getJson(`${UGG}/matchups/${patchFile(version)}/ranked_solo_5x5/${champion.key}/1.5.0.json`);
+  return parse(() => {
+    const tables = {}; let any = false;
+    for (const [rank, roles] of Object.entries(raw[WORLD] ?? {})) for (const [role, [records, time]] of Object.entries(roles)) {
+      const rows = records.filter(r => r[2] > 0 && r[1] >= 0 && r[1] <= r[2]);
+      const total = rows.reduce((sum, r) => sum + r[2], 0);
+      any ||= rows.length > 0;
+      tables[rank + "/" + role] = {time, total, rows:rows.map(([key, wins, games, , gold]) => ({key:+key, name:nameOf(+key), wins, games,
+        rate:wins / games, yours:1 - wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1), gold:gold / games, share:games / total}))};
+    }
+    return any ? {tables} : null;
+  });
+}
+async function loadRanking(rank, version) {
+  const raw = await getJson(`${UGG}/champion_ranking/world/${patchFile(version)}/ranked_solo_5x5/${rank.file}/1.5.0.json`);
+  return parse(() => {
+    const [lanes, bans, time, matches] = raw, result = {}; let any = false;
+    if (!(matches >= 0) || !(bans.total_matches >= 0)) throw new Error();
+    for (const role of ROLES) {
+      result[role.file] = (lanes[role.file] ?? []).filter(r => r[3] > 0 && r[2] >= 0 && r[2] <= r[3]).map(([key, , wins, games]) => ({
+        key:+key, name:nameOf(+key), wins, games, rate:wins / games, low:wilson(wins, games, -1), high:wilson(wins, games, 1),
+        pick:games / matches, ban:(bans[key] ?? 0) / bans.total_matches}));
+      any ||= result[role.file].length > 0;
+    }
+    return any ? {lanes:result, time, matches} : null;
+  });
+}
+
+// ------------------------------------------------------------ messages and tabs
+const TABS = ["counters", "best", "builds"], notes = {counters:["", false], best:["", false], builds:["", false]};
+let activeTab = "counters";
+function say(tab, text, problem = false) { notes[tab] = [text, problem]; if (tab === activeTab) showNote(); }
+function showNote() { const [text, problem] = notes[activeTab]; $("status").textContent = text; $("status").classList.toggle("problem", problem); }
+function openTab(name) {
+  activeTab = name;
+  for (const t of TABS) {
+    $(t).hidden = t !== name;
+    $("tab-" + t).setAttribute("aria-selected", t === name);
+    $("tab-" + t).tabIndex = t === name ? 0 : -1;
+  }
+  document.querySelector(".tabs").style.setProperty("--i", TABS.indexOf(name));
+  showNote();
+  if (name === "best" && !ranking) showRanking();
+}
+for (const t of TABS) {
+  $("tab-" + t).onclick = () => openTab(t);
+  $("tab-" + t).onkeydown = e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const other = TABS[(TABS.indexOf(t) + (e.key === "ArrowRight" ? 1 : 2)) % 3];
+    openTab(other); $("tab-" + other).focus();
+  };
+}
+
+// ------------------------------------------------------------ sortable tables
+const TROPHY = '<svg viewBox="0 0 20 20" role="img"><title></title><g fill="none" stroke="#ffc832" stroke-width="1.7"><path d="M4.9 3.2H3.4a2 2 0 0 0-2 2.2c.2 2.6 2 4.3 4.6 4.6"/><path d="M15.1 3.2h1.5a2 2 0 0 1 2 2.2c-.2 2.6-2 4.3-4.6 4.6"/></g><path fill="#ffc832" d="M4.6 1.4h10.8c0 7.100-2 10.400-4.400 10.900v2.500h2.200v1.700H6.800v-1.700H9v-2.500C6.600 11.800 4.600 8.500 4.600 1.400z"/><path fill="#ffe88c" d="M6.400 2.800H8v5H7.200C6.600 6.400 6.400 4.500 6.400 2.800z"/><path fill="#cd9119" d="M5.200 16.400h9.600v2.400H5.200z"/></svg>';
+// Ties go to the champion with more games, then to the alphabet, so the order is always the same.
+function sortRows(rows, key, down) {
+  const sign = down ? -1 : 1, byName = (a, b) => a.name.localeCompare(b.name);
+  return [...rows].sort(key === "name" ? (a, b) => sign * byName(a, b)
+    : (a, b) => sign * (a[key] - b[key]) || b.games - a.games || byName(a, b));
+}
+class SortTable {
+  constructor(prefix, columns, changed) {
+    Object.assign(this, {columns, changed, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
+    this.select.append(...[...columns.filter(c => c.key !== "name"), columns[0]].map(c => new Option(c.option, c.key)));
+    this.select.onchange = () => this.sort(this.select.value);
+    this.order.onclick = () => this.sort(this.key, !this.down);
+    const row = document.createElement("tr");
+    for (const c of columns) {
+      const th = document.createElement("th"), b = document.createElement("button");
+      th.scope = "col"; b.type = "button"; if (c.tip) b.title = c.tip;
+      b.onclick = () => this.sort(c.key, c.key === this.key ? !this.down : undefined);
+      th.append(b); row.append(th); c.th = th; c.button = b;
+    }
+    this.table.tHead.append(row);
+    this.heads();
+  }
+  sort(key, down = key !== "name" && key !== "yours") { this.key = key; this.down = down; this.heads(); this.changed(); }
+  heads() {
+    this.select.value = this.key;
+    this.order.textContent = this.key === "name" ? (this.down ? "Z to A" : "A to Z") : (this.down ? "High to low" : "Low to high");
+    for (const c of this.columns) {
+      const on = c.key === this.key;
+      c.button.textContent = c.head + (on ? (this.down ? "  \u25BC" : "  \u25B2") : "");
+      on ? c.th.setAttribute("aria-sort", this.down ? "descending" : "ascending") : c.th.removeAttribute("aria-sort");
+    }
+  }
+  // The trophy belongs to one champion, wherever the current sort puts it.
+  fill(rows, trophyKey, trophyText, aboveClass, belowClass) {
+    this.rows = sortRows(rows, this.key, this.down);
+    this.table.tBodies[0].replaceChildren(...this.rows.map(r => {
+      const tr = document.createElement("tr");
+      for (const c of this.columns) {
+        const td = tr.insertCell();
+        if (c.key === "name") {
+          const box = document.createElement("div"), img = document.createElement("img");
+          box.className = "name"; img.alt = ""; img.loading = "lazy";
+          img.onerror = () => { img.onerror = null; img.src = BLANK; };
+          if (byKey.has(r.key)) img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${byKey.get(r.key).image}`;
+          box.append(img, r.name);
+          if (r.key === trophyKey) { box.insertAdjacentHTML("beforeend", TROPHY); box.querySelector("title").textContent = trophyText; }
+          td.append(box);
+        } else {
+          td.textContent = c.show(r);
+          if (c.key === "rate") td.className = "rate " + (r.wins * 2 > r.games ? aboveClass : r.wins * 2 < r.games ? belowClass : "");
+        }
+      }
+      return tr;
+    }));
+  }
+}
+const gamesColumn = {key:"games", head:"Games", option:"Games played", show:r => whole(r.games)};
+const cTable = new SortTable("c", [
+  {key:"name", head:"Counter", option:"Champion name"},
+  {key:"rate", head:"Counter win rate", option:"Counter win rate", show:r => percent(r.rate, 2)},
+  {key:"yours", head:"Your win rate", option:"Your win rate", show:r => percent(r.yours, 2)},
+  {key:"low", head:"Likely range", option:"Most reliable counter", tip:RANGE_TIP, show:range},
+  {key:"gold", head:"Gold lead at 15", option:"Gold lead at 15 min", tip:"How much gold the counter is ahead of your champion at 15 minutes, on average.", show:r => signed(r.gold)},
+  gamesColumn,
+  {key:"share", head:"How often", option:"How often you face it", tip:"Share of your champion's games in this role that are against this opponent.", show:r => percent(r.share, 1)}], drawCounters);
+const bTable = new SortTable("b", [
+  {key:"name", head:"Champion", option:"Champion name"},
+  {key:"rate", head:"Win rate", option:"Win rate", show:r => percent(r.rate, 2)},
+  {key:"low", head:"Likely range", option:"Most reliable win rate", tip:RANGE_TIP, show:range},
+  {...gamesColumn},
+  {key:"pick", head:"Pick rate", option:"Pick rate", tip:"Share of all games in which the champion is played in this lane.", show:r => percent(r.pick, 1)},
+  {key:"ban", head:"Ban rate", option:"Ban rate", tip:"Share of all games in which the champion is banned, whatever the lane.", show:r => percent(r.ban, 1)}], drawBest);
+
+// ------------------------------------------------------------ shared controls
+for (const [prefix, draw] of [["c", drawCounters], ["b", drawBest], ["d", drawBuild]]) {
+  const strip = $(prefix + "-roles");
+  strip.style.setProperty("--n", ROLES.length);
+  strip.append(Object.assign(document.createElement("i"), {className:"thumb"}));
+  ROLES.forEach((role, i) => {
+    const label = document.createElement("label"), input = document.createElement("input"), span = document.createElement("span");
+    Object.assign(input, {type:"radio", name:prefix + "-role", value:i, defaultChecked:i === 0});
+    input.onchange = () => { strip.style.setProperty("--i", i); draw(); };
+    span.textContent = role.name; label.append(input, span); strip.append(label);
+  });
+  RANKS.forEach((r, i) => $(prefix + "-rank").add(new Option(r.name, i, r.name === "Emerald+", r.name === "Emerald+")));
+  $(prefix + "-rank").title = "All Ranks combines every ranked game from Iron to Challenger, so ranks where more games are played count for more.";
+  if ($(prefix + "-min")) $(prefix + "-min").oninput = () => draw();
+}
+const roleOf = prefix => ROLES[document.querySelector(`input[name=${prefix}-role]:checked`).value];
+const rankOf = prefix => RANKS[$(prefix + "-rank").value];
+const minimum = (id, fallback) => { const n = parseFloat($(id).value); return n >= 0 ? n : fallback; };
+
+// ------------------------------------------------------------ Counters tab
+const normalize = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function findChampion(text) {
+  const q = normalize(text);
+  if (!q) return {};
+  const exact = champions.find(c => normalize(c.name) === q || normalize(c.id) === q) ?? champions.find(c => normalize(c.name) === NICKNAMES[q]);
+  if (exact) return {champion:exact};
+  let some = champions.filter(c => normalize(c.name).startsWith(q));
+  if (!some.length) some = champions.filter(c => normalize(c.name).includes(q));
+  return some.length === 1 ? {champion:some[0]} : {some};
+}
+// Reads a champion field. Gives undefined, and says why, when the text does not name one champion.
+function resolve(tab, id, empty) {
+  const text = $(id).value.trim(), {champion, some = []} = findChampion(text);
+  if (champion) { $(id).value = champion.name; $(id).dispatchEvent(new Event("filled")); return champion; }
+  $(id).focus();
+  if (!text) say(tab, empty, true);
+  else if (some.length) say(tab, "Which one: " + some.slice(0, 8).map(c => c.name).join(", ") + (some.length > 8 ? ", \u2026" : "") + "?", true);
+  else say(tab, `No champion is called "${text}". Check the spelling.`, true);
+}
+// Turns a text field into a searchable champion list.
+function picker(id, picked) {
+  const input = $(id), box = input.parentElement, menu = document.createElement("ul"), clear = document.createElement("button");
+  let active = -1;
+  Object.assign(menu, {className:"menu", id:id + "-menu", hidden:true}); menu.setAttribute("role", "listbox"); menu.setAttribute("aria-label", "Champions");
+  Object.assign(clear, {type:"button", className:"clear", textContent:"\u00d7", title:"Clear", hidden:true}); clear.setAttribute("aria-label", "Clear champion");
+  Object.assign(input, {autocomplete:"off", spellcheck:false});
+  for (const [k, v] of [["role", "combobox"], ["aria-expanded", "false"], ["aria-controls", menu.id], ["aria-autocomplete", "list"]]) input.setAttribute(k, v);
+  box.append(clear, menu);
+  const mark = i => {
+    active = i;
+    [...menu.children].forEach((li, n) => { li.setAttribute("aria-selected", n === i); if (n === i) li.scrollIntoView({block:"nearest"}); });
+    i < 0 ? input.removeAttribute("aria-activedescendant") : input.setAttribute("aria-activedescendant", menu.id + i);
+  };
+  const close = () => { menu.hidden = true; input.setAttribute("aria-expanded", "false"); mark(-1); };
+  const open = all => {
+    const q = all ? "" : normalize(input.value), nick = NICKNAMES[q], names = champions.map(c => [c, normalize(c.name)]);
+    const score = n => n === nick ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3;
+    const list = names.filter(([, n]) => score(n) < 3).sort((a, b) => score(a[1]) - score(b[1])).map(([c]) => c);
+    menu.replaceChildren(...list.map((c, i) => {
+      const li = document.createElement("li"), img = document.createElement("img");
+      li.id = menu.id + i; li.setAttribute("role", "option");
+      Object.assign(img, {alt:"", loading:"lazy", src:`${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`});
+      li.append(img, c.name);
+      li.onmousedown = e => { e.preventDefault(); choose(c); };
+      return li;
+    }));
+    menu.hidden = !list.length; menu.scrollTop = 0;
+    input.setAttribute("aria-expanded", String(!menu.hidden)); mark(-1); menu.choices = list;
+  };
+  const choose = c => { input.value = c.name; clear.hidden = false; close(); picked(c); };
+  input.addEventListener("filled", () => { clear.hidden = !input.value; close(); });
+  input.oninput = () => { clear.hidden = !input.value; input.value ? open() : close(); };
+  input.onclick = () => { if (menu.hidden) { input.select(); open(true); } };
+  input.onblur = close;
+  input.onkeydown = e => {
+    if (e.key === "Escape") return close();
+    if (e.key === "Enter") { if (!menu.hidden && active >= 0) { e.preventDefault(); choose(menu.choices[active]); } else close(); return; }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    if (menu.hidden) open(!input.value);
+    const n = menu.children.length;
+    if (n) mark(e.key === "ArrowDown" ? (active + 1) % n : (active <= 0 ? n : active) - 1);
+  };
+  clear.onclick = () => { input.value = ""; clear.hidden = true; input.focus(); if (id === "d-enemy" && shownBuild?.enemy) getBuild(); };
+}
+
+const matchupCache = new Map();
+let shown = null, searchNumber = 0;
+
+async function searchTyped() {
+  if (!await ensureChampions()) return;
+  const champion = resolve("counters", "champion", "Type or pick a champion first.");
+  if (champion) return search(champion);
+}
+async function search(champion) {
+  const mine = ++searchNumber;
+  $("champion").value = champion.name; $("champion").dispatchEvent(new Event("filled"));
+  $("find").disabled = true;
+  say("counters", "Loading matchups for " + champion.name + "\u2026");
+  try {
+    const stats = await firstPatchWithData($("c-patch"), matchupCache, champion.key, v => loadMatchups(champion, v));
+    if (mine !== searchNumber) return;
+    if (!stats) return say("counters", "u.gg has no matchup data for " + champion.name
+      + ($("c-patch").value ? " on this patch. Pick another patch." : " right now. Try again later."), true);
+    shown = {champion, stats};
+    cTable.columns[2].head = champion.name + " win rate"; cTable.heads();
+    drawCounters();
+  } catch (e) { if (mine === searchNumber) say("counters", e.message, true); }
+  finally { if (mine === searchNumber) $("find").disabled = false; }
+}
+function drawCounters() {
+  if (!shown) return;
+  const role = roleOf("c"), rank = rankOf("c"), only = $("c-only").checked, least = minimum("c-min", 1), name = shown.champion.name;
+  const table = shown.stats.tables[rank.code + "/" + role.code] ?? {rows:[], total:0, time:""};
+  const rows = table.rows.filter(r => r.games >= least && (!only || r.wins * 2 > r.games));
+  const first = sortRows(rows, "rate", true)[0];
+  cTable.fill(rows, first && first.wins * 2 > first.games ? first.key : null, "#1 counter: the highest win rate against your champion in this list", "danger", "good");
+
+  $("c-title").textContent = `${name} ${role.name}: ${plural(rows.length, only ? "counter" : "matchup")}`;
+  const lost = table.rows.reduce((sum, r) => sum + r.wins, 0);
+  $("c-sub").textContent = (table.total ? `${name} wins ${percent(1 - lost / table.total, 1)} of ${whole(table.total)} games in this role. ` : "")
+    + `Patch ${patchName(shown.stats.version)}, ${rank.name}, all regions, ranked solo${updated(table.time)}.`;
+  if (!table.total) say("counters", `No ${rank.name} games found for ${name} ${role.name}. Try All Ranks or another role.`, true);
+  else if (!rows.length) say("counters", table.rows.some(r => r.games >= least)
+    ? `Nothing beats ${name} here with at least ${least} games. Untick Counters only to see every matchup.`
+    : `No matchup has ${least} games. Lower Minimum games, or pick All Ranks.`, true);
+  else if (table.total < 5000) say("counters", `Small sample: ${whole(table.total)} games in total. Try All Ranks or an earlier patch for steadier numbers.`, true);
+  else say("counters", CREDITS);
+}
+$("search").onsubmit = e => { e.preventDefault(); searchTyped(); };
+picker("champion", c => search(c));
+$("c-rank").onchange = $("c-only").onchange = () => drawCounters();
+$("c-patch").onchange = () => { if (shown) search(shown.champion); };
+
+// ------------------------------------------------------------ Best win rates tab
+const rankingCache = new Map();
+let ranking = null, bestNumber = 0;
+
+async function showRanking(again = false) {
+  const mine = ++bestNumber;
+  if (!await ensureChampions() || mine !== bestNumber) return;
+  const rank = rankOf("b");
+  $("refresh").disabled = true;
+  say("best", `Loading ${rank.name} win rates\u2026`);
+  let data = null, problem = "";
+  try {
+    data = await firstPatchWithData($("b-patch"), rankingCache, rank.file, v => loadRanking(rank, v), again);
+    if (!data) problem = `u.gg has no ${rank.name} win rates ` + ($("b-patch").value ? "for this patch. Pick another patch." : "right now. Try again later.");
+  } catch (e) { problem = e.message; }
+  if (mine !== bestNumber) return;
+  $("refresh").disabled = false;
+  if (!data && ranking && again) return say("best", problem, true);
+  ranking = data && {data, rank};      // on failure the old rows go, so they are never read as the new rank
+  if (data) return drawBest();
+  bTable.fill([], null, "", "", "");
+  $("b-title").textContent = "Best win rates by lane";
+  $("b-sub").textContent = `Nothing to show for ${rank.name}.`;
+  say("best", problem, true);
+}
+function drawBest() {
+  if (!ranking) return;
+  const {data, rank} = ranking, lane = roleOf("b"), all = data.lanes[lane.file], least = minimum("b-min", 1);
+  const rows = all.filter(r => r.games >= least), first = sortRows(rows, "rate", true)[0];
+  bTable.fill(rows, first ? first.key : null, "#1: the highest win rate in this list", "good", "danger");
+  $("b-title").textContent = `${lane.name}: ${plural(rows.length, "champion")}`;
+  $("b-sub").textContent = (first ? `${first.name} has the highest win rate at ${percent(first.rate, 2)}. ` : "")
+    + `Patch ${patchName(data.version)}, ${rank.name}, all regions, ranked solo${updated(data.time)}.`;
+  if (!all.length) say("best", `No ${rank.name} games found for ${lane.name}. Try All Ranks.`, true);
+  else if (!rows.length) say("best", `No champion has ${whole(least)} games in this lane. Lower Minimum games, or pick All Ranks.`, true);
+  else if (data.matches < 20000) say("best", `Small sample: ${whole(data.matches)} games so far. Try All Ranks or an earlier patch for steadier numbers.`, true);
+  else say("best", CREDITS);
+}
+$("b-rank").onchange = $("b-patch").onchange = () => showRanking();
+$("refresh").onclick = () => showRanking(true);
+
+// ------------------------------------------------------------ Recommended Builds tab
+/* overview/{patch}/ranked_solo_5x5/{champion}/1.5.0.json, or .../matchups/{champion}_{opponent}/1.5.0.json
+     [region][rank][role] = [ [runes, spells, starting items, core items, skills, later items, total, _, shards, ...], time ]
+     runes [games, wins, main tree, second tree, [6 runes]]   skills [games, wins, [key per level], max order]
+     others [games, wins, [ids]]   later items: 4th, 5th, 6th = [ [item, wins, games], ... ]   total [wins, games]
+   Two things differ in a matchup file: total counts the OPPONENT's wins, and the later items are
+   the champion's general ones, because u.gg does not split those by opponent. */
+const SHARDS = {5001:["Scaling health","HealthScaling"], 5002:["Armor","Armor"], 5005:["Attack speed","AttackSpeed"], 5007:["Ability haste","CDRScaling"],
+  5008:["Adaptive force","AdaptiveForce"], 5010:["Move speed","MovementSpeed"], 5011:["Health","HealthPlus"], 5013:["Tenacity","Tenacity"]};
+const buildCache = new Map(), assetCache = new Map();
+let shownBuild = null, buildNumber = 0;
+
+function remember(key, load) {
+  if (!assetCache.has(key)) assetCache.set(key, load().catch(e => { assetCache.delete(key); throw e; }));
+  return assetCache.get(key);
+}
+const gameData = version => remember(version, async () => {
+  const [items, spells, trees] = await Promise.all(["item", "summoner", "runesReforged"].map(f => getJson(`${DDRAGON}/cdn/${version}/data/en_US/${f}.json`)));
+  return {items:items.data, spells:new Map(Object.values(spells.data).map(s => [+s.key, s])), trees:new Map(trees.map(t => [t.id, t]))};
+});
+const abilities = (champion, version) => remember(version + "/" + champion.id, async () =>
+  (await getJson(`${DDRAGON}/cdn/${version}/data/en_US/champion/${champion.id}.json`)).data[champion.id].spells);
+
+async function loadBuild(champion, enemy, version) {
+  const who = enemy ? `matchups/${champion.key}_${enemy.key}` : champion.key;
+  const raw = await getJson(`${UGG}/overview/${patchFile(version)}/ranked_solo_5x5/${who}/1.5.0.json`);
+  return parse(() => Object.keys(raw[WORLD] ?? {}).length ? {ranks:raw[WORLD]} : null);
+}
+function readBuild(stats, rank, role, enemy) {
+  const entry = stats.ranks[rank.code]?.[role.code];
+  if (!entry?.[0]?.[6]?.[1]) return null;
+  return parse(() => {
+    const [runes, spells, start, core, skills, later, [wins, games], , shards] = entry[0];
+    const part = p => p?.[0] > 0 && p[2]?.length ? {games:p[0], wins:p[1], ids:p[2]} : null;
+    return {time:entry[1], games, rate:enemy ? 1 - wins / games : wins / games,
+      runes:runes?.[0] > 0 && runes[4]?.length ? {games:runes[0], wins:runes[1], main:runes[2], second:runes[3], ids:new Set(runes[4].map(Number))} : null,
+      spells:part(spells), start:part(start), core:part(core), shards:part(shards), skills:part(skills), order:skills?.[3] ?? "",
+      later:[0, 1, 2].map(i => (later?.[i] ?? []).filter(o => o[2] > 0).map(([id, wins, games]) => ({id, wins, games})))};
+  });
+}
+
+function make(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children.filter(c => c !== null));
+  return e;
+}
+const picture = (src, title = "", className = "") => make("img", {src, alt:"", title, className, onerror() { this.onerror = null; this.src = BLANK; }});
+const fact = p => `${percent(p.wins / p.games, 1)} win rate, ${plural(p.games, "game").replace(/^\d+/, whole(p.games))}`;
+const card = (title, note, ...body) => make("article", {className:"card glass"}, make("h2", {textContent:title}), make("p", {className:"fact", textContent:note}), ...body);
+const none = title => card(title, "u.gg has no data for this here.");
+
+function runeCard(b, data) {
+  if (!b.runes) return none("Runes");
+  const tree = (id, skipKeystone) => {
+    const t = data.trees.get(id);
+    if (!t) return null;
+    return make("div", {className:"tree"}, make("h3", {}, picture(`${DDRAGON}/cdn/img/${t.icon}`), t.name),
+      ...t.slots.slice(skipKeystone ? 1 : 0).map((slot, i) => {
+        const chosen = slot.runes.find(r => b.runes.ids.has(r.id));
+        return make("div", {className:"slot" + (!skipKeystone && i === 0 ? " key" : "")},
+          make("div", {}, ...slot.runes.map(r => picture(`${DDRAGON}/cdn/img/${r.icon}`, r.name, "rune" + (r === chosen ? " on" : "")))),
+          make("b", {textContent:chosen?.name ?? ""}));
+      }));
+  };
+  const shards = b.shards && make("div", {className:"tree"}, make("h3", {textContent:"Stat shards"}),
+    make("div", {className:"shards"}, ...b.shards.ids.map(id => {
+      const [name, icon] = SHARDS[id] ?? ["Shard " + id, ""];
+      return make("span", {}, picture(`${DDRAGON}/cdn/img/perk-images/StatMods/StatMods${icon}Icon.png`), name);
+    })));
+  return card("Runes", fact(b.runes), tree(b.runes.main, false), tree(b.runes.second, true), shards);
+}
+function itemCard(title, part, nameAndIcon) {
+  if (!part) return none(title);
+  const counts = new Map();
+  for (const id of part.ids) counts.set(+id, (counts.get(+id) ?? 0) + 1);
+  return card(title, fact(part), make("div", {className:"items"}, ...[...counts].map(([id, n]) => {
+    const [name, icon] = nameAndIcon(id);
+    return make("div", {className:"item"}, picture(icon), name + (n > 1 ? " \u00d7" + n : ""));
+  })));
+}
+function skillCard(b, spells) {
+  if (!b.skills) return none("Skill order");
+  const order = [...b.order].flatMap((k, i) => [i ? make("span", {textContent:"then"}) : null, make("span", {className:"keycap", textContent:k, style:"color:inherit"})]);
+  const rows = ["Q", "W", "E", "R"].map((key, i) => make("tr", {className:key === "R" ? "ult" : ""},
+    make("th", {scope:"row"}, make("div", {}, picture(`${DDRAGON}/cdn/${shownBuild.stats.version}/img/spell/${spells[i].image.full}`), make("b", {textContent:key}), spells[i].name)),
+    ...b.skills.ids.map((k, level) => make("td", {className:k === key ? "on" : "", textContent:k === key ? level + 1 : ""}))));
+  return card("Skill order", fact(b.skills), order.length ? make("div", {className:"priority"}, make("span", {textContent:"Max first:"}), ...order) : null,
+    make("div", {className:"skills"}, make("table", {}, make("tbody", {}, ...rows))));
+}
+
+function drawBuild() {
+  if (!shownBuild) return;
+  const {champion, enemy, stats, data, spells} = shownBuild, role = roleOf("d"), rank = rankOf("d"), v = stats.version;
+  const versus = enemy ? " against " + enemy.name : "";
+  $("d-faces").replaceChildren(...[champion, enemy].filter(Boolean).map(c => picture(`${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`)));
+  $("d-title").textContent = `${champion.name} ${role.name}${versus}`;
+  let b;
+  try { b = readBuild(stats, rank, role, enemy); }
+  catch (e) { $("d-cards").hidden = true; $("d-sub").textContent = ""; return say("builds", e.message, true); }
+  const source = `Patch ${patchName(v)}, ${rank.name}, all regions, ranked solo${b ? updated(b.time) : ""}.`;
+  $("d-sub").textContent = (b ? `${champion.name} wins ${percent(b.rate, 1)} of ${whole(b.games)} games${enemy ? " in this matchup" : " in this role"}. ` : "") + source;
+  $("d-cards").hidden = !b;
+  if (!b) return say("builds", `No ${rank.name} games found for ${champion.name} ${role.name}${versus}. Try All Ranks or another role`
+    + (enemy ? ", or clear the lane opponent for the general build." : "."), true);
+
+  const item = id => [data.items[id]?.name ?? "Item " + id, `${DDRAGON}/cdn/${v}/img/item/${id}.png`];
+  const spell = id => [data.spells.get(id)?.name ?? "Spell " + id, `${DDRAGON}/cdn/${v}/img/spell/${data.spells.get(id)?.image.full}`];
+  const later = card("Later items", enemy ? `From all of ${champion.name}'s ${role.name} games. u.gg does not split these by opponent.` : "What players add after the core items.",
+    make("div", {className:"later"}, ...b.later.map((options, i) => make("div", {}, make("h3", {textContent:["Fourth item", "Fifth item", "Sixth item"][i]}),
+      ...(options.length ? options.map(o => { const [name, icon] = item(o.id);
+        return make("div", {className:"option"}, picture(icon), make("div", {}, name, make("small", {textContent:`${percent(o.wins / o.games, 1)} win, ${whole(o.games)} games`}))); })
+        : [make("p", {className:"fact", textContent:"No data."})])))));
+  const skills = skillCard(b, spells); skills.style.gridColumn = "1 / -1";
+  $("d-cards").replaceChildren(runeCard(b, data),
+    make("div", {className:"stack"}, make("div", {className:"pair"}, itemCard("Summoner spells", b.spells, spell), itemCard("Starting items", b.start, item)),
+      itemCard("Core items", b.core, item), later), skills);
+  if (b.games < 300) say("builds", `Small sample: only ${plural(b.games, "game")}, so treat this build as a rough guide. Try All Ranks${enemy ? " or clear the lane opponent" : ""}.`, true);
+  else say("builds", "Builds recommended by u.gg. Icons from Riot Data Dragon. Not endorsed by Riot Games.");
+}
+
+async function getBuild() {
+  const mine = ++buildNumber;
+  if (!await ensureChampions() || mine !== buildNumber) return;
+  const champion = resolve("builds", "d-champion", "Type or pick your champion first.");
+  if (!champion) return;
+  const enemy = $("d-enemy").value.trim() ? resolve("builds", "d-enemy") : null;
+  if (enemy === undefined) return;
+  if (enemy === champion) return say("builds", "Pick a lane opponent other than your own champion.", true);
+  $("generate").disabled = true;
+  say("builds", `Loading the build for ${champion.name}${enemy ? " against " + enemy.name : ""}\u2026`);
+  try {
+    const stats = await firstPatchWithData($("d-patch"), buildCache, champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v));
+    if (mine !== buildNumber) return;
+    if (!stats) return say("builds", `u.gg has no build data for ${champion.name}${enemy ? " against " + enemy.name : ""}`
+      + ($("d-patch").value ? " on this patch. Pick another patch." : enemy ? ". They may never meet in lane." : " right now. Try again later."), true);
+    const [data, spells] = await Promise.all([gameData(stats.version), abilities(champion, stats.version)]);
+    if (mine !== buildNumber) return;
+    shownBuild = {champion, enemy, stats, data, spells};
+    drawBuild();
+    $("d-build").scrollTop = 0;
+  } catch (e) { if (mine === buildNumber) say("builds", e.message, true); }
+  finally { if (mine === buildNumber) $("generate").disabled = false; }
+}
+$("d-form").onsubmit = e => { e.preventDefault(); getBuild(); };
+$("d-rank").onchange = () => drawBuild();
+$("d-patch").onchange = () => { if (shownBuild) getBuild(); };
+picker("d-champion", () => getBuild());
+picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
+
+// ------------------------------------------------------------ glass
+/* Bends the backdrop near each panel's rim, like the edge of a thick lens. Only Chromium browsers can
+   run an SVG filter on a backdrop; everywhere else the blurred glass from the stylesheet stays. */
+if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency:reduce)").matches) {
+  let count = 0;
+  const bend = el => {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), size = w + "x" + h;
+    if (!w || !h || el.dataset.lens === size) return;
+    el.dataset.lens = size;
+    const rim = Math.min(26, h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 0, h / 2, w / 2), k = .5;
+    const cw = Math.ceil(w * k), ch = Math.ceil(h * k), canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d"), map = c.createImageData(cw, ch), d = map.data;
+    for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i += 4) {
+      const px = (x + .5) / k - w / 2, py = (y + .5) / k - h / 2, qx = Math.abs(px) - w / 2 + r, qy = Math.abs(py) - h / 2 + r;
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), corner = Math.hypot(ox, oy), depth = r - corner - Math.min(Math.max(qx, qy), 0);
+      let nx = 0, ny = 0;
+      if (corner > 0) { nx = ox / corner * Math.sign(px); ny = oy / corner * Math.sign(py); }
+      else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+      const s = depth < rim ? (1 - Math.max(depth, 0) / rim) ** 2 : 0;
+      d[i] = 127.500 - 127 * nx * s; d[i + 1] = 127.500 - 127 * ny * s; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    c.putImageData(map, 0, 0);
+    const id = el.dataset.lensId ??= "lens" + count++;
+    document.getElementById(id)?.remove();
+    $("lenses").insertAdjacentHTML("beforeend", `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feImage href="${canvas.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
+      <feDisplacementMap in="b" in2="m" scale="90" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+    el.style.backdropFilter = `url(#${id}) saturate(170%)`;
+  };
+  let timer = 0;
+  const waiting = new Set(), sizes = new ResizeObserver(entries => {
+    entries.forEach(e => waiting.add(e.target)); clearTimeout(timer);
+    timer = setTimeout(() => { waiting.forEach(el => el.isConnected ? bend(el) : (sizes.unobserve(el), document.getElementById(el.dataset.lensId)?.remove())); waiting.clear(); }, 60);
+  });
+  const watch = () => document.querySelectorAll(".glass:not([data-seen])").forEach(el => { el.dataset.seen = ""; sizes.observe(el); });
+  new MutationObserver(watch).observe($("d-cards"), {childList:true});
+  watch();
+}
+
+ensureChampions();
+</script>
+</body>
+</html>
