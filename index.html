@@ -128,6 +128,30 @@ th { font-weight:400; }
 #status { flex:none; border-radius:99px; padding:9px 24px; color:var(--muted); min-height:38px; }
 #status.problem { color:var(--danger); }
 
+/* ---- team draft ---- */
+.shot { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; } .shot button { margin-bottom:14px; } .shot p { color:var(--muted); font-size:13px; margin-bottom:14px; }
+.draft { flex:none; padding:16px 22px 18px; z-index:3; }
+.draft-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; } .draft-top h2 { font-size:16px; font-weight:650; margin-right:auto; }
+.quiet { height:34px; padding:0 14px; border:0; border-radius:99px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); cursor:pointer; } .quiet:hover { background:rgba(255,255,255,.16); }
+.draft-grid { display:grid; grid-template-columns:auto repeat(5,minmax(0,1fr)); gap:10px; }
+.draft-side, .draft-role { display:grid; grid-template-rows:20px 54px 54px; gap:7px; align-items:center; } .draft-side b { font-weight:600; padding-right:6px; }
+.draft-role > span { color:var(--muted); font-size:13px; padding-left:6px; }
+.slot-button { display:flex; align-items:center; gap:10px; width:100%; height:54px; min-width:0; padding:6px 10px 6px 7px; border:0; border-radius:17px; text-align:left; cursor:pointer; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); transition:background .15s; }
+.slot-button:hover { background:rgba(255,255,255,.15); }
+.slot-button img, .slot-button i { width:40px; height:40px; flex:none; border-radius:12px; background:rgba(0,6,24,.4); box-shadow:0 0 0 2px rgba(77,155,255,.85); } .slot-button.enemy img, .slot-button.enemy i { box-shadow:0 0 0 2px rgba(255,107,107,.9); }
+.slot-button.empty i { box-shadow:0 0 0 1.500px var(--hair); } .slot-button.empty b { color:var(--muted); font-weight:400; }
+.slot-button span { min-width:0; } .slot-button b { display:block; font-weight:600; line-height:1.15; overflow:hidden; text-overflow:ellipsis; } .slot-button small { display:block; color:var(--muted); font-size:12px; line-height:1.25; }
+.slot-button.you { background:rgba(47,125,255,.3); } .slot-button.doubt { box-shadow:inset 0 0 0 1.500px #ffb454; } .slot-button.doubt small { color:#ffc983; }
+.slot-button.on { background:rgba(255,255,255,.26); box-shadow:inset 0 0 0 2px #fff; }
+.draft-hint { margin-top:12px; color:var(--muted); font-size:13px; }
+.draft-edit .clear { border:0; cursor:pointer; } .draft-edit { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; } .draft-edit label { font-weight:600; } .draft-edit .quiet { height:38px; }
+body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; inset:14px; z-index:20; display:grid; place-items:center; border-radius:28px; font:650 24px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; background:rgba(9,20,46,.9); box-shadow:inset 0 0 0 2px #8fc0ff; pointer-events:none; }
+.path { gap:14px 18px; } .item small { display:block; margin-top:3px; color:#a9d3ff; font-size:12px; } .item.changed img { box-shadow:0 0 0 2.500px #7db8ff, 0 0 18px rgba(77,155,255,.65); }
+.reasons { list-style:none; margin:18px 0 0; padding:16px 0 0; border-top:1px solid var(--hair); display:grid; gap:11px; } .reasons li { display:flex; align-items:center; gap:12px; max-width:95ch; } .reasons b { font-weight:650; } .reasons img { width:34px; height:34px; border-radius:11px; flex:none; background:var(--well); }
+.enemy-team { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); display:grid; gap:6px; } .enemy-team b { font-weight:600; }
+.split { height:9px; max-width:420px; margin:6px 0 8px; border-radius:99px; background:linear-gradient(90deg,#ff8a5c 0 calc(var(--p) - 1px),transparent 0 calc(var(--p) + 1px),#6d9bff 0); }
+.small { color:var(--muted); font-size:13px; margin-top:12px; } .card .fact + .small { margin-top:0; } .team-build { grid-column:1 / -1; } .enemy-team + .fact { margin:12px 0 0; }
+
 /* ---- builds ---- */
 .build { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:14px; margin:0 -18px -6px; padding:0 18px 6px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.3) transparent; }
 .versus { flex:none; display:flex; align-items:center; gap:16px; padding:16px 24px; }
@@ -221,6 +245,12 @@ th { font-weight:400; }
   .card { padding:16px; } .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .pair .items { gap:8px; } .pair .item { width:auto; flex:1 1 56px; } .later { grid-template-columns:1fr; gap:14px; }
   .slot { gap:12px; } .slot div, .key div { min-width:0; width:172px; }
   .forms { grid-template-columns:1fr; }
+  .row > .shot { grid-column:1 / -1; } .shot { display:grid; grid-template-columns:1fr 1fr; } .shot button { padding:0 8px !important; } .shot p { grid-column:1 / -1; }
+  .draft { --tint:rgba(9,17,36,.7); -webkit-backdrop-filter:none; backdrop-filter:none; border-radius:24px; padding:16px 14px; scroll-margin-top:12px; } .draft-top .quiet, .draft-edit .quiet { height:44px; }
+  .draft-grid { grid-template-columns:1fr; gap:8px; } .draft-side, .draft-role { grid-template-rows:none; grid-template-columns:54px minmax(0,1fr) minmax(0,1fr); gap:8px; } .draft-role > span { padding:0; } .draft-side b { padding:0 0 0 6px; }
+  .slot-button { gap:8px; padding:6px; } .slot-button img, .slot-button i { width:36px; height:36px; } .slot-button b { font-size:13px; white-space:normal; }
+  .draft-edit { display:grid; grid-template-columns:1fr 1fr; } .draft-edit label, .draft-edit .picker { grid-column:1 / -1; }
+  .path { gap:14px 8px; } .path .item { width:calc(33.300% - 6px); }
   .skills, .skills table, .skills tbody { display:block; } .skills tr { display:flex; flex-wrap:wrap; gap:6px; padding:12px 0; border-top:1px solid var(--hair); }
   .skills th { flex:1 0 100%; min-width:0; padding:0 0 3px; } .skills td { display:none; } .skills td.on { display:grid; place-items:center; width:38px; height:34px; }
 
@@ -230,7 +260,8 @@ th { font-weight:400; }
   .app:has(#status.problem) { padding-bottom:calc(168px + env(safe-area-inset-bottom)); }
 }
 @media (max-width:375px) { .list td.rate { font-size:16px; } .list td, .list td:first-child, .list td:last-child { font-size:12.500px; } .list td[data-label]::before { font-size:11.500px; } }
-@media (max-width:350px) { .roles span { font-size:12.500px; } .pair { grid-template-columns:1fr; } .list tr { padding:12px; gap:9px 4px; grid-template-columns:92px minmax(0,1.200fr) minmax(0,1fr) 56px; }
+@media (hover:none) { .shot .keys { display:none; } }
+@media (max-width:350px) { .draft-side, .draft-role { grid-template-columns:48px minmax(0,1fr) minmax(0,1fr); gap:6px; } .slot-button { gap:5px; padding:4px; } .slot-button img, .slot-button i { width:28px; height:28px; border-radius:9px; } .slot-button b { font-size:12px; overflow-wrap:anywhere; } .draft { padding:14px 10px; } .roles span { font-size:12.500px; } .pair { grid-template-columns:1fr; } .list tr { padding:12px; gap:9px 4px; grid-template-columns:92px minmax(0,1.200fr) minmax(0,1fr) 56px; }
   .list td.rate { font-size:15px; margin-left:-10px; }
   .list td, .list td:first-child, .list td:last-child { font-size:11.500px; } .list td[data-label]::before { font-size:11px; } .tabs button { font-size:11.500px; padding:5px 2px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
@@ -329,9 +360,18 @@ th { font-weight:400; }
     <div class="row">
       <label class="field">Rank<select class="input" id="d-rank"></select></label>
       <label class="field">Patch<select class="input" id="d-patch"><option value="">Newest</option></select></label>
+      <div class="shot"><button type="button" id="d-shot">Upload champ select</button><button type="button" id="d-teams">Enter teams by hand</button>
+        <p class="keys">Or copy a screenshot of champion select and press Ctrl+V.</p><input type="file" id="d-file" accept="image/*" hidden></div>
     </div>
   </div>
   <div class="build" id="d-build">
+    <div class="draft glass" id="draft" hidden>
+      <div class="draft-top"><h2>Teams</h2><button type="button" class="quiet" id="draft-close">Remove teams</button></div>
+      <div class="draft-grid" id="draft-grid"></div>
+      <p class="draft-hint" id="draft-hint"></p>
+      <form class="draft-edit" id="draft-edit" hidden><label for="d-slot" id="draft-what"></label><div class="picker"><input class="input" id="d-slot" placeholder="Type a name"></div>
+        <button type="button" class="quiet" id="draft-me">This is me</button><button type="button" class="quiet" id="draft-clear">Clear</button></form>
+    </div>
     <div class="versus glass"><div class="faces" id="d-faces"></div><div><h1 id="d-title">Pick a champion, role and rank</h1>
       <p id="d-sub">Add a lane opponent to get the build that players use in that exact matchup.</p></div></div>
     <div class="cards" id="d-cards" hidden></div>
@@ -443,7 +483,7 @@ async function loadChampions() {
 
 /* Results are kept in the browser (IndexedDB) for 12 hours, trimmed to what the page uses, so that a repeat search
    needs no download. u.gg refreshes its numbers about once a day. Where a browser forbids storage, all still works. */
-const KEEP = 12 * 3600e3, MOST = 80;
+const KEEP = 12 * 3600e3, MOST = 160;
 const saved = {
   open() {
     return this.db ??= new Promise((done, fail) => {
@@ -1052,15 +1092,22 @@ function skillCard(b, spells, champion, enemy, role) {
 
 function drawBuild() {
   if (!shownBuild) return;
-  const {champion, enemy, stats, data, spells} = shownBuild, role = roleOf("d"), rank = rankOf("d"), v = stats.version;
+  let {champion, enemy, stats, data, spells} = shownBuild, few = "";
+  const role = roleOf("d"), rank = rankOf("d"), v = stats.version;
   const versus = enemy ? " against " + enemy.name : "";
   $("d-faces").replaceChildren(...[champion, enemy].filter(Boolean).map(c => picture(`${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`)));
   $("d-title").textContent = `${champion.name} ${role.name}${versus}`;
   let b;
-  try { b = readBuild(stats, rank, role, enemy); }
+  try {
+    b = readBuild(stats, rank, role, enemy);
+    if (shownBuild.wide?.version === v && enemy && !(b?.games >= 100)) {      // too few games in this lane to build on
+      const general = readBuild(shownBuild.wide, rank, role, null);
+      if (general) { few = ` Too few games against ${enemy.name}, so this is the general build.`; b = general; enemy = null; }
+    }
+  }
   catch (e) { $("d-cards").hidden = true; $("d-sub").textContent = ""; return say("builds", e.message, true); }
   const source = `Patch ${patchName(v)}, ${rank.name}, all regions, ranked solo${b ? updated(b.time) : ""}.`;
-  $("d-sub").textContent = (b ? `${champion.name} wins ${percent(b.rate, 1)} of ${whole(b.games)} games${enemy ? " in this matchup" : " in this role"}. ` : "") + source;
+  $("d-sub").textContent = (b ? `${champion.name} wins ${percent(b.rate, 1)} of ${whole(b.games)} games${enemy ? " in this matchup" : " in this role"}. ` : "") + source + few;
   $("d-cards").hidden = !b;
   if (!b) return say("builds", `No ${rank.name} games found for ${champion.name} ${role.name}${versus}. Try All Ranks or another role`
     + (enemy ? ", or clear the lane opponent for the general build." : "."), true);
@@ -1073,10 +1120,14 @@ function drawBuild() {
         return make("div", {className:"option"}, picture(icon), make("div", {}, name, make("small", {textContent:`${percent(o.wins / o.games, 1)} win, ${whole(o.games)} games`}))); })
         : [make("p", {className:"fact", textContent:"No data."})])))));
   const skills = skillCard(b, spells, champion, enemy, role); skills.style.gridColumn = "1 / -1";
-  $("d-cards").replaceChildren(runeCard(b, data),
+  const plan = teamPlan(b, shownBuild, rank, role), advice = plan ? planCard(plan, shownBuild, item) : null;
+  if (advice) advice.classList.add("team-build");
+  $("d-cards").replaceChildren(...(advice ? [advice] : []), runeCard(b, data),
     make("div", {className:"stack"}, make("div", {className:"pair"}, itemCard("Summoner spells", b.spells, spell), itemCard("Starting items", b.start, item)),
       itemCard("Core items", b.core, item), later), skills);
   if (b.games < 300) say("builds", `Small sample: only ${plural(b.games, "game")}, so treat this build as a rough guide. Try All Ranks${enemy ? " or clear the lane opponent" : ""}.`, true);
+  else if (shownBuild.teamProblem) say("builds", "The enemy team's details did not load, so this is the usual build. Press Get build to try again.", true);
+  else if (shownBuild.waiting) say("builds", "Add at least three enemies to fit the build to their team.");
   else say("builds", "Builds recommended by u.gg. Icons from Riot Data Dragon. Not endorsed by Riot Games.");
 }
 
@@ -1088,16 +1139,27 @@ async function getBuild() {
   const enemy = $("d-enemy").value.trim() ? resolve("builds", "d-enemy") : null;
   if (enemy === undefined) return;
   if (enemy === champion) return say("builds", "Pick a lane opponent other than your own champion.", true);
+  if (draft.on) {        // the form and the teams always show the same matchup
+    draft.you = roleOf("d").file; put("ally", draft.you, champion.key);
+    if (enemy) put("enemy", draft.you, enemy.key); else delete draft.enemy[draft.you];
+    drawDraft();
+  }
   $("generate").disabled = true;
   say("builds", `Loading the build for ${champion.name}${enemy ? " against " + enemy.name : ""}\u2026`);
   try {
-    const stats = await firstPatchWithData($("d-patch"), buildCache, "build/" + champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v), ranks => ({ranks}));
+    const general = {id:"build/" + champion.key + "_", load:v => loadBuild(champion, null, v), expand:ranks => ({ranks})};
+    let stats = await firstPatchWithData($("d-patch"), buildCache, "build/" + champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v), ranks => ({ranks}));
+    // with teams filled in, an unusual lane still gets advice, from the champion's general build
+    const wide = draft.on ? enemy ? await firstPatchWithData($("d-patch"), buildCache, general.id, general.load, general.expand) : stats : null;
+    if (!stats && wide) stats = wide.version ? {ranks:{}, version:wide.version} : null;
     if (mine !== buildNumber) return;
     if (!stats) return say("builds", `u.gg has no build data for ${champion.name}${enemy ? " against " + enemy.name : ""}`
       + ($("d-patch").value ? " on this patch. Pick another patch." : enemy ? ". They may never meet in lane." : " right now. Try again later."), true);
-    const [data, spells] = await Promise.all([gameData(stats.version), abilities(champion, stats.version)]);
+    let teamProblem = false;
+    const known = Object.keys(draft.enemy).length, team = draft.on && known >= 3 ? loadTeam(champion, stats.version).catch(() => { teamProblem = true; return null; }) : null;
+    const [data, spells, loaded] = await Promise.all([gameData(stats.version), abilities(champion, stats.version), team]);
     if (mine !== buildNumber) return;
-    shownBuild = {champion, enemy, stats, data, spells};
+    shownBuild = {champion, enemy, stats, data, spells, wide, team:loaded, teamProblem, waiting:draft.on && known < 3};
     drawBuild();
     $("d-build").scrollTop = 0;
     if (activeTab === "builds") reveal("d-build");
@@ -1109,6 +1171,7 @@ $("d-rank").onchange = () => drawBuild();
 $("d-patch").onchange = () => { if (shownBuild) getBuild(); };
 // Opens a champion's build from another tab ("c" or "b"), with that tab's role, rank and patch.
 function showBuild(from, champion, rank, enemy) {
+  closeDraft();          // those teams belong to another game
   setRole("d", ROLES.indexOf(roleOf(from)));
   $("d-rank").value = rank; $("d-patch").value = $(from + "-patch").value;
   $("d-champion").value = champion.name; $("d-enemy").value = enemy?.name ?? "";
@@ -1119,7 +1182,534 @@ function showBuild(from, champion, rank, enemy) {
 }
 $("c-builds").onclick = () => showBuild("c", shown.champion, RANKS.indexOf(rankOf("c")));
 picker("d-champion", () => getBuild());
+picker("d-slot", c => { if (slot) fillSlot(c); });
 picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
+
+// ------------------------------------------------------------ team draft: reading a champion select screenshot
+/* Everything here runs in the browser; the picture is never sent anywhere. The client window always has the same
+   16:9 layout, so the page looks for its two columns of five round portraits, then compares each one with
+   Riot's champion icons. Positions are fractions of the window's width. */
+const LAYOUT = {ally:.0668, enemy:.9585, first:.1069, gap:.0627, ring:.0235}, GRID = 20;
+const SURE = {score:.72, lead:.08};         // a portrait that matches less clearly than this counts as empty
+const DISC = [], NOT_BADGE = [];            // the round part of a portrait; an ally's swap badge covers its lower right
+for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (Math.hypot(x - 9.5, y - 9.5) <= 8) {
+  if (!(y > 11 && x > 10)) NOT_BADGE.push(DISC.length);
+  DISC.push([x, y]);
+}
+function pixels(source, w, h) {
+  const canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d", {willReadFrequently:true});
+  c.imageSmoothingQuality = "high"; c.drawImage(source, 0, 0, w, h);
+  return c.getImageData(0, 0, w, h);
+}
+// Colors of a square of the picture on a coarse grid, minus their average, so brightness does not matter.
+function fingerprint(img, left, top, size, out) {
+  const cell = size / GRID, n = Math.max(2, Math.min(5, Math.round(cell))), {data, width, height} = img;
+  for (let i = 0; i < DISC.length; i++) {
+    let r = 0, g = 0, b = 0;
+    for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) {
+      const x = Math.min(width - 1, Math.max(0, Math.floor(left + (DISC[i][0] + (u + .5) / n) * cell))),
+        y = Math.min(height - 1, Math.max(0, Math.floor(top + (DISC[i][1] + (v + .5) / n) * cell))), p = (y * width + x) * 4;
+      r += data[p]; g += data[p + 1]; b += data[p + 2];
+    }
+    out[i * 3] = r / (n * n); out[i * 3 + 1] = g / (n * n); out[i * 3 + 2] = b / (n * n);
+  }
+  return out;
+}
+function normal(print, cells) {
+  const out = new Float32Array(cells.length * 3), mean = [0, 0, 0];
+  cells.forEach((c, i) => { for (let k = 0; k < 3; k++) mean[k] += out[i * 3 + k] = print[c * 3 + k]; });
+  let size = 0;
+  for (let i = 0; i < out.length; i++) { out[i] -= mean[i % 3] / cells.length; size += out[i] * out[i]; }
+  size = Math.sqrt(size) || 1;
+  for (let i = 0; i < out.length; i++) out[i] /= size;
+  return out;
+}
+const ALL_CELLS = DISC.map((_, i) => i);
+let portraitLoad = null;
+function portraits() {
+  return portraitLoad ??= (async () => {
+    const queue = [...champions], found = [];
+    await Promise.all(Array.from({length:12}, async () => {
+      for (let c; c = queue.pop();) {
+        let blob;
+        try { const r = await fetch(`${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`, {credentials:"omit"}); if (!r.ok) continue; blob = await r.blob(); }
+        catch (e) { continue; }
+        const bitmap = await createImageBitmap(blob), img = pixels(bitmap, bitmap.width, bitmap.height);
+        found.push({key:c.key, views:[.02, .06, .1].map(cut => {
+          const p = fingerprint(img, img.width * cut, img.height * cut, img.width * (1 - 2 * cut), new Float32Array(DISC.length * 3));
+          return {enemy:normal(p, ALL_CELLS), ally:normal(p, NOT_BADGE)};
+        })});
+      }
+    }));
+    if (found.length < champions.length * .9) throw new Error("Could not load the champion portraits from Riot. Check your internet connection and try again.");
+    return found;
+  })().catch(e => { portraitLoad = null; throw e; });
+}
+const pause = () => new Promise(r => setTimeout(r));
+
+// Likely places of the client window, best first: {x, y, w} in pixels of the picture.
+async function findWindow(source, W, H) {
+  const shrink = Math.min(1, (W > 1500 ? 1280 : 860) / W), w = Math.round(W * shrink), h = Math.round(H * shrink), {data} = pixels(source, w, h);
+  const gray = new Float32Array(w * h), edges = [];
+  for (let i = 0; i < gray.length; i++) gray[i] = .3 * data[i * 4] + .59 * data[i * 4 + 1] + .11 * data[i * 4 + 2];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, a = gray[i - w - 1], b = gray[i - w + 1], c = gray[i + w - 1], d = gray[i + w + 1];
+    const gx = b + 2 * gray[i + 1] + d - a - 2 * gray[i - 1] - c, gy = c + 2 * gray[i + w] + d - a - 2 * gray[i - w] - b, m = Math.hypot(gx, gy);
+    if (m > 70) edges.push(x, y, gx / m, gy / m);
+  }
+  const hw = (w >> 1) + 1, hh = (h >> 1) + 1, votes = new Float32Array(hw * hh), soft = new Float32Array(hw * hh), best = [];
+  let round = 0;
+  for (let cw = Math.max(330, w * .2); cw < w * 1.03 && cw * 9 / 16 < h * 1.06; cw *= 1.006) {
+    if (++round % 12 === 0) await pause();
+    votes.fill(0);
+    const r = LAYOUT.ring * cw;
+    for (let i = 0; i < edges.length; i += 4) for (const s of [-r, r]) {
+      const x = (edges[i] + s * edges[i + 2]) / 2 | 0, y = (edges[i + 1] + s * edges[i + 3]) / 2 | 0;
+      if (x >= 0 && y >= 0 && x < hw && y < hh) votes[y * hw + x]++;
+    }
+    const full = 2 * Math.PI * r * 1.2;
+    for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) {
+      let sum = 0;
+      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) sum += votes[(y + v) * hw + x + u];
+      soft[y * hw + x] = sum / full;
+    }
+    const raw = (x, y) => x >= 0 && y >= 0 && x < hw && y < hh ? soft[y * hw + x] : 0, ch = cw * 9 / 16;
+    // a real ring gives one sharp peak; busy artwork gives votes everywhere around as well
+    const at = (x, y) => { const v = raw(x, y); return v < .2 ? 0 : Math.max(0, Math.min(1, v) - .3 * (raw(x - 5, y) + raw(x + 5, y) + raw(x, y - 5) + raw(x, y + 5))); };
+    const band = Math.floor(Math.log(cw) / .22);
+    for (let y0 = -Math.ceil(.015 * cw); y0 + ch < h + .03 * cw; y0 += 2) for (let x0 = -Math.ceil(.015 * cw); x0 + cw < w + .015 * cw; x0 += 2) {
+      let score = 0;
+      for (let k = 0; k < 5; k++) {
+        const y = (y0 + (LAYOUT.first + k * LAYOUT.gap) * cw) / 2 | 0;
+        score += at((x0 + LAYOUT.ally * cw) / 2 | 0, y) + at((x0 + LAYOUT.enemy * cw) / 2 | 0, y);
+      }
+      if (score < 1) continue;
+      const same = best.filter(b => b.band === band), low = same.length < 3 ? null : same.reduce((a, b) => a.score < b.score ? a : b);
+      if (low && score <= low.score) continue;
+      const twin = best.find(b => Math.abs(b.w - cw) < cw * .03 && Math.hypot(b.x - x0, b.y - y0) < cw * .02);
+      if (twin && twin.score >= score) continue;
+      const out = twin ?? low;
+      if (out) best.splice(best.indexOf(out), 1);
+      best.push({score, x:x0, y:y0, w:cw, band});
+    }
+  }
+  best.sort((a, b) => b.score - a.score);
+  return best.slice(0, 12).map(b => ({score:b.score, x:b.x / shrink, y:b.y / shrink, w:b.w / shrink}));
+}
+
+function readPortrait(img, cx, cy, r, side, known) {
+  const cells = side === "ally" ? NOT_BADGE : ALL_CELLS, print = new Float32Array(DISC.length * 3);
+  let top = {score:-1}, scores = null;
+  const look = (x, y, size) => {
+    const mine = normal(fingerprint(img, x - size, y - size, size * 2, print), cells), all = known.map(c => {
+      let high = -1;
+      for (const v of c.views) { const other = v[side]; let s = 0; for (let i = 0; i < mine.length; i++) s += mine[i] * other[i]; if (s > high) high = s; }
+      return high;
+    }), high = Math.max(...all);
+    if (high > top.score) { top = {score:high, x, y, size}; scores = all; }
+  };
+  for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) look(cx + u * r * .11, cy + v * r * .11, r * .87);
+  if (top.score < .5) return {key:null, score:top.score, lead:0};
+  for (const step of [.05, .025]) {
+    const c = top;
+    for (const s of step > .03 ? [.93, 1, 1.07] : [.97, 1, 1.03]) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (u || v || s !== 1) look(c.x + u * r * step, c.y + v * r * step, c.size * s);
+  }
+  const at = scores.indexOf(top.score), next = Math.max(...scores.filter((_, i) => i !== at));
+  return {key:top.score >= SURE.score && top.score - next >= SURE.lead ? known[at].key : null, score:top.score, lead:top.score - next, x:top.x, y:top.y};
+}
+
+// How well the small role word beside an ally fits each role, from 0 to 1. Only works for a client in English;
+// for other languages every fit is low, and the usual roles decide. Widths are fractions of the window's width.
+const ROLE_WORDS = {top:["TOP", .0181], jungle:["JUNGLE", .0356], mid:["MID", .01775], adc:["BOTTOM", .039], supp:["SUPPORT", .0435]};
+const WORD = {scale:4000, left:.0975, top:-.0205, width:.052, height:.0145, x:.00325, y:.0036, capital:.0069};
+// Text is thin and bright: keep pixels that outshine both neighbors a stroke away, sideways or up and down.
+function inkOf({data, width:w, height:h}) {
+  const gray = Float32Array.from({length:w * h}, (_, i) => Math.max(data[i * 4], data[i * 4 + 1])), out = new Float32Array(w * h), d = 8;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = gray[y * w + x], g = (u, v) => gray[Math.min(h - 1, Math.max(0, v)) * w + Math.min(w - 1, Math.max(0, u))];
+    out[y * w + x] = Math.max(0, Math.min(p - g(x - d, y), p - g(x + d, y)), Math.min(p - g(x, y - d), p - g(x, y + d)));
+  }
+  return out;
+}
+let wordModels = null;
+function roleWords(source, x, y, cw) {
+  const w = Math.round(WORD.width * WORD.scale), h = Math.round(WORD.height * WORD.scale);
+  wordModels ??= Object.entries(ROLE_WORDS).map(([role, [word, wide]]) => {
+    const canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d"), size = WORD.capital * WORD.scale / .716, room = wide * WORD.scale;
+    c.fillStyle = "#000"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.font = `600 ${size}px Arial, 'Liberation Sans', sans-serif`;
+    const widths = [...word].map(l => c.measureText(l).width), gap = (room - widths.reduce((a, b) => a + b)) / (word.length - 1);
+    let at = WORD.x * WORD.scale;
+    [...word].forEach((l, i) => { c.fillText(l, at, (WORD.y + WORD.capital) * WORD.scale); at += widths[i] + gap; });
+    return {role, ink:inkOf(c.getImageData(0, 0, w, h)), wide:Math.round(WORD.x * WORD.scale + Math.max(room + 6, .031 * WORD.scale))};     // short words must also end where they should
+  });
+  const canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d"), fit = {};
+  c.imageSmoothingQuality = "high"; c.drawImage(source, x + WORD.left * cw, y + WORD.top * cw, WORD.width * cw, WORD.height * cw, 0, 0, w, h);
+  const ink = inkOf(c.getImageData(0, 0, w, h));
+  for (const m of wordModels) {
+    let high = 0;
+    for (let v = -6; v <= 6; v += 2) for (let u = -8; u <= 8; u += 2) {
+      let a = 0, b = 0, ab = 0, aa = 0, bb = 0, n = 0;
+      for (let j = 6; j < h - 6; j += 2) for (let i = 8; i < m.wide; i += 2) {
+        const p = ink[(j + v) * w + i + u], q = m.ink[j * w + i]; a += p; b += q; ab += p * q; aa += p * p; bb += q * q; n++;
+      }
+      high = Math.max(high, (ab - a * b / n) / Math.sqrt((aa - a * a / n) * (bb - b * b / n) || 1));
+    }
+    fit[m.role] = high;
+  }
+  return fit;
+}
+
+// How far the lettering beside a portrait is from gray: your own row is written in gold.
+function goldness(source, x, y, cw) {
+  const w = 200, h = 164, canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d");
+  c.imageSmoothingQuality = "high"; c.drawImage(source, x + .1 * cw, y - .0205 * cw, .05 * cw, .041 * cw, 0, 0, w, h);
+  const img = c.getImageData(0, 0, w, h), ink = inkOf(img), strong = [...ink].sort((a, b) => b - a)[Math.floor(ink.length * .04)];
+  let red = 0, green = 0, blue = 0;
+  for (let i = 0; i < ink.length; i++) if (ink[i] >= strong) { red += img.data[i * 4]; green += img.data[i * 4 + 1]; blue += img.data[i * 4 + 2]; }
+  return red && green > red * .55 && green < red ? Math.max(0, 1 - blue / red) : 0;
+}
+
+async function readScreenshot(source, W, H) {
+  if (W > 2600) {
+    const w = 2600, h = Math.round(H * 2600 / W), canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d");
+    c.imageSmoothingQuality = "high"; c.drawImage(source, 0, 0, w, h); [source, W, H] = [canvas, w, h];
+  }
+  const known = await portraits(), img = pixels(source, W, H);
+  let result = null;
+  for (const win of await findWindow(source, W, H)) {
+    const read = {win, ally:[], enemy:[]}, seen = () => [...read.enemy, ...read.ally].filter(p => p.key).length;
+    for (const side of ["enemy", "ally"]) for (let k = 0; k < 5; k++) {
+      if (read.enemy.length === 3 && !seen()) break;
+      const x = win.x + LAYOUT[side] * win.w, y = win.y + (LAYOUT.first + k * LAYOUT.gap) * win.w;
+      const p = readPortrait(img, x, y, LAYOUT.ring * win.w, side, known);
+      // someone still picking has a bright bar on the outer edge of the row
+      const from = Math.round(win.x + (side === "ally" ? -.002 : .994) * win.w), to = from + Math.max(3, Math.round(.008 * win.w)); let bright = 0, n = 0;
+      for (let v = Math.round(y - .02 * win.w); v < y + .02 * win.w; v++) { let row = 0; for (let u = Math.max(0, from); u < Math.min(W, to); u++) {
+        const i = (v * W + u) * 4, [r, g, b] = [img.data[i], img.data[i + 1], img.data[i + 2]]; if (side === "ally" ? g > 110 && b > 130 && r < 90 : r > 150 && g < 80 && b < 95) row++; } n++; if (row > 1) bright++; }
+      p.picking = bright > n * .7;
+      read[side].push(p);
+    }
+    read.count = seen();
+    if (!result || read.count > result.count) result = read;
+    if (read.count >= 7) break;
+    await pause();
+  }
+  if (!result || result.count < 3) return null;
+  // the portraits found give the window's exact place, which the small lettering needs
+  const spots = ["ally", "enemy"].flatMap(side => result[side].map((p, k) => p.key && {u:LAYOUT[side], v:LAYOUT.first + k * LAYOUT.gap, x:p.x, y:p.y}).filter(Boolean)), mean = f => spots.reduce((s, q) => s + q[f], 0) / spots.length;
+  const [mu, mv, mx, my] = ["u", "v", "x", "y"].map(mean), spread = spots.reduce((s, q) => s + (q.u - mu) ** 2 + (q.v - mv) ** 2, 0);
+  if (spread > .01) {
+    const w = spots.reduce((s, q) => s + (q.u - mu) * (q.x - mx) + (q.v - mv) * (q.y - my), 0) / spread;
+    if (Math.abs(w / result.win.w - 1) < .04) result.win = {x:mx - mu * w, y:my - mv * w, w};
+  }
+  result.ally.forEach((p, k) => {
+    const y = result.win.y + (LAYOUT.first + k * LAYOUT.gap) * result.win.w;
+    p.gold = goldness(source, result.win.x, y, result.win.w); p.roles = roleWords(source, result.win.x, y, result.win.w);
+  });
+  const gold = result.ally.map(p => p.gold), high = Math.max(...gold), next = [...gold].sort((a, b) => b - a)[1];
+  result.you = high > .2 && high > next + .1 ? gold.indexOf(high) : -1;
+  return result;
+}
+
+// ------------------------------------------------------------ team draft: who plays where
+// Gives each champion a role: the arrangement that fits best with where each is usually played, and with "hints".
+function placeRoles(keys, games, hints = []) {
+  const roles = ROLES.map(r => r.file), sure = keys.map(() => ({})); let best = {p:-1}, sum = 0;
+  const usual = keys.map(k => { const g = games[k] ?? {}, all = roles.reduce((s, r) => s + (g[r] ?? 0), 0); return roles.map(r => ((g[r] ?? 0) + 1 + all * .0005) / (all + 5)); });
+  const go = (i, used, p, path) => {
+    if (i === keys.length) { sum += p; path.forEach((r, n) => sure[n][r] = (sure[n][r] ?? 0) + p); if (p > best.p) best = {p, path}; return; }
+    roles.forEach((r, n) => { if (!used.includes(r)) go(i + 1, [...used, r], p * usual[i][n] * Math.exp(14 * (hints[i]?.[r] ?? 0)), [...path, r]); });
+  };
+  go(0, [], 1, []);
+  return keys.map((key, i) => ({key, role:best.path[i], sure:sure[i][best.path[i]] / sum}));
+}
+
+const draft = {on:false, ally:{}, enemy:{}, notes:{}, you:"top"};      // ally and enemy: {role: champion key}; notes: {key: "role" or "picking"}
+let slot = null;
+const roleName = file => ROLES.find(r => r.file === file).name;
+function put(side, role, key) {
+  for (const s of ["ally", "enemy"]) for (const r in draft[s]) if (draft[s][r] === key) delete draft[s][r];
+  if (key) draft[side][role] = key; else delete draft[side][role];
+}
+function formFromDraft() {
+  setRole("d", ROLES.findIndex(r => r.file === draft.you));
+  for (const [id, side] of [["d-champion", "ally"], ["d-enemy", "enemy"]]) { $(id).value = byKey.get(draft[side][draft.you])?.name ?? ""; $(id).dispatchEvent(new Event("filled")); }
+}
+function openDraft() {
+  if (!draft.on) { Object.assign(draft, {on:true, ally:{}, enemy:{}, notes:{}, you:roleOf("d").file}); slot = null; }
+  const mine = findChampion($("d-champion").value).champion, foe = findChampion($("d-enemy").value).champion;
+  if (mine) put("ally", draft.you, mine.key);
+  if (foe && foe !== mine) put("enemy", draft.you, foe.key);
+  drawDraft();
+}
+function closeDraft() { draft.on = false; slot = null; $("draft").hidden = true; }
+// After a change by hand: show it, and work the build out again when there is a champion to do it for.
+function draftChanged() {
+  formFromDraft(); drawDraft(); saveSettings();
+  if (draft.ally[draft.you]) getBuild();
+}
+function tapSlot(side, role) {
+  if (slot && slot.side === side && slot.role !== role && (draft[side][role] || draft[side][slot.role])) {
+    const a = draft[side][slot.role], b = draft[side][role];
+    for (const [r, k] of [[role, a], [slot.role, b]]) { if (k) draft[side][r] = k; else delete draft[side][r]; if (draft.notes[k] === "role") delete draft.notes[k]; }
+    if (side === "ally") draft.you = draft.you === role ? slot.role : draft.you === slot.role ? role : draft.you;
+    slot = null; return draftChanged();
+  }
+  slot = slot && slot.side === side && slot.role === role ? null : {side, role};
+  drawDraft();
+  if (slot && !phone.matches) $("d-slot").focus();
+}
+function drawDraft() {
+  $("draft").hidden = !draft.on;
+  if (!draft.on) return;
+  const slotButton = (side, role) => {
+    const key = draft[side][role], c = byKey.get(key), note = draft.notes[key], you = side === "ally" && role === draft.you, on = slot?.side === side && slot.role === role;
+    const small = you ? "You" : note === "picking" ? "Still picking" : note === "role" ? "Check role" : "";
+    const b = make("button", {type:"button", className:"slot-button " + side + (on ? " on" : "") + (you ? " you" : "") + (note ? " doubt" : "") + (c ? "" : " empty"), onclick:() => tapSlot(side, role)},
+      c ? picture(`${DDRAGON}/cdn/${patches[0]}/img/champion/${c.image}`) : make("i"), make("span", {}, make("b", {textContent:c?.name ?? (you ? "You" : "Add")}), small && c ? make("small", {textContent:small}) : null));
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", `${side === "ally" ? "Your team" : "Enemy team"}, ${roleName(role)}: ${c?.name ?? "empty"}${small && c ? ", " + small.toLowerCase() : ""}`);
+    return b;
+  };
+  $("draft-grid").replaceChildren(make("div", {className:"draft-side"}, make("span"), make("b", {textContent:"Your team"}), make("b", {textContent:"Enemy team"})),
+    ...ROLES.map(r => make("div", {className:"draft-role"}, make("span", {textContent:r.name}), slotButton("ally", r.file), slotButton("enemy", r.file))));
+  $("draft-edit").hidden = !slot;
+  $("draft-hint").hidden = !!slot;
+  const doubt = Object.entries(draft.notes).filter(([k, n]) => n === "role" && Object.values(draft.enemy).concat(Object.values(draft.ally)).includes(+k)).length;
+  $("draft-hint").textContent = doubt ? "The game does not show enemy roles, so the marked ones are a guess. Tap two champions on a team to swap them."
+    : "Tap a champion to change it, or tap two on the same team to swap their roles.";
+  if (!slot) return;
+  const c = byKey.get(draft[slot.side][slot.role]);
+  $("draft-what").textContent = `${slot.side === "ally" ? "Your" : "Enemy"} ${roleName(slot.role).toLowerCase()}`;
+  $("d-slot").value = c?.name ?? ""; $("d-slot").dispatchEvent(new Event("filled"));
+  $("draft-me").hidden = slot.side !== "ally" || slot.role === draft.you;
+  $("draft-clear").hidden = !c;
+}
+function fillSlot(champion) {
+  const {side, role} = slot;
+  put(side, role, champion.key); delete draft.notes[champion.key];
+  slot = null; draftChanged();
+}
+
+let readingNumber = 0;
+async function takePicture(file) {
+  const mine = ++readingNumber;
+  if (activeTab !== "builds") openTab("builds");
+  say("builds", "Reading the screenshot\u2026");
+  try {
+    if (!await ensureChampions() || mine !== readingNumber) return;
+    say("builds", "Reading the screenshot\u2026");
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); } catch (e) { throw new Error("That file is not a picture this browser can open."); }
+    const [read, ranking] = await Promise.all([readScreenshot(bitmap, bitmap.width, bitmap.height), rolesPlayed().catch(() => ({}))]);
+    if (mine !== readingNumber) return;
+    if (!read) throw new Error("Could not find champion select in that picture. Use a screenshot of the whole League client window.");
+    Object.assign(draft, {on:true, ally:{}, enemy:{}, notes:{}}); slot = null;
+    let you = null;
+    for (const side of ["ally", "enemy"]) {
+      const seen = read[side].map((p, i) => ({...p, i})).filter((p, i, all) => p.key && all.findIndex(q => q.key === p.key) === i);
+      for (const [n, p] of placeRoles(seen.map(s => s.key), ranking, side === "ally" ? seen.map(s => s.roles) : []).entries()) {
+        draft[side][p.role] = p.key;
+        if (seen[n].picking) draft.notes[p.key] = "picking"; else if (p.sure < .9) draft.notes[p.key] = "role";
+        if (side === "ally" && seen[n].i === read.you) you = p.role;
+      }
+    }
+    draft.you = you ?? roleOf("d").file;
+    if (!you) delete draft.ally[draft.you];
+    formFromDraft(); drawDraft(); saveSettings(); reveal("draft");
+    const count = Object.keys(draft.ally).length + Object.keys(draft.enemy).length;
+    if (you) await getBuild(); else say("builds", `Found ${plural(count, "champion")}, but not which one is you. Tap your role above and add your champion.`, true);
+  } catch (e) { if (mine === readingNumber) say("builds", e.message, true); }
+}
+const pictureIn = list => [...(list ?? [])].find(f => f.type.startsWith("image/"));
+addEventListener("paste", e => { const f = pictureIn(e.clipboardData?.files); if (f) { e.preventDefault(); takePicture(f); } });
+addEventListener("dragover", e => { if ([...(e.dataTransfer?.types ?? [])].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+addEventListener("drop", e => {
+  document.body.classList.remove("dropping");
+  if (!e.dataTransfer?.files.length) return;
+  e.preventDefault();
+  const f = pictureIn(e.dataTransfer.files);
+  if (f) takePicture(f); else { openTab("builds"); say("builds", "That file is not a picture.", true); }
+});
+$("d-shot").onclick = () => $("d-file").click();
+$("d-file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) takePicture(f); };
+$("d-teams").onclick = async () => { if (await ensureChampions()) { openDraft(); reveal("draft"); } };
+$("draft-close").onclick = () => { closeDraft(); if (shownBuild) { shownBuild.team = null; drawBuild(); } };
+$("draft-clear").onclick = () => { put(slot.side, slot.role, null); slot = null; draftChanged(); };
+$("draft-me").onclick = () => { draft.you = slot.role; slot = null; draftChanged(); };
+$("draft-edit").onsubmit = e => { e.preventDefault(); const c = resolve("builds", "d-slot", "Type or pick a champion for this spot."); if (c) fillSlot(c); };
+$("d-roles").addEventListener("change", () => {
+  if (!draft.on) return;
+  const role = roleOf("d").file, a = draft.ally[draft.you], b = draft.ally[role];
+  if (role === draft.you) return;
+  for (const [r, k] of [[role, a], [draft.you, b]]) if (k) draft.ally[r] = k; else delete draft.ally[r];
+  draft.you = role; draftChanged();
+});
+
+// ------------------------------------------------------------ team draft: the advice
+/* Starts from u.gg's build for the lane matchup and changes as little as possible: the boots, and up to two of the later
+   items, each only for one that players of this champion really buy. What the enemy team asks for comes from data that
+   keeps itself up to date: each champion's usual items and average damage (u.gg) and ability texts (Riot). */
+const plainCache = new Map();
+async function pull(id, version, load) {          // like firstPatchWithData, for one patch; null when there is no file
+  const key = id + "@" + version, kept = plainCache.get(key);
+  if (fresh(kept)) return kept.plain;
+  const entry = await saved.get(key);
+  if (fresh(entry)) { plainCache.set(key, entry); return entry.plain; }
+  try {
+    const plain = await load(version);
+    if (plain) { const e = {id:key, at:Date.now(), plain}; plainCache.set(key, e); saved.put(e); }
+    return plain;
+  } catch (e) { if (e instanceof NotFound) return null; throw e; }
+}
+// {champion key: {role: [games, average damage]}}, all ranks
+async function lanesPlayed(version) {
+  const raw = await getJson(`${UGG}/champion_ranking/world/${patchFile(version)}/ranked_solo_5x5/overall/1.5.0.json`);
+  return parse(() => {
+    const out = {};
+    for (const role of ROLES) for (const r of raw[0][role.file] ?? []) if (r[3] > 0) (out[r[0]] ??= {})[role.file] = [r[3], Math.round(r[4] / r[3])];
+    return Object.keys(out).length ? out : null;
+  });
+}
+async function rolesPlayed() {
+  for (const v of $("d-patch").value ? [$("d-patch").value] : patches.slice(0, 3)) {
+    const all = await pull("lanes", v, lanesPlayed);
+    if (all) return Object.fromEntries(Object.entries(all).map(([k, r]) => [k, Object.fromEntries(Object.entries(r).map(([role, x]) => [role, x[0]]))]));
+  }
+  return {};
+}
+// Item sets and boots that players of a champion use: {rank/role: {boots: [[item, wins, games]], sets: [[[items], wins, games]]}}
+async function loadSets(champion, version) {
+  const raw = await getJson(`${UGG}/builds/${patchFile(version)}/ranked_solo_5x5/${champion.key}/1.5.0.json`);
+  return parse(() => {
+    const out = {};
+    for (const [rank, roles] of usedRanks(raw[WORLD])) for (const [role, r] of Object.entries(roles)) out[rank + "/" + role] = {boots:(r[5] ?? []).filter(b => b[0] && b[2] > 0), sets:[...(r[3] ?? []), ...(r[6] ?? [])].filter(s => s[2] > 0)};
+    return Object.keys(out).length ? out : null;
+  });
+}
+// From Riot's ability texts: how many abilities stop you moving or acting, how many heal, and what damage they deal.
+async function loadKits(version) {
+  const raw = await getJson(`${DDRAGON}/cdn/${version}/data/en_US/championFull.json`), out = {};
+  const stop = /stun|knock|root|snar|charm|fear|flee|taunt|suppress|sleep|airborne|polymorph|berserk|immobil|pull/i, plain = /\b(stun|knock(s|ed|ing)? (\w+ ){0,3}(up|back|aside|down)|root(s|ed)\b|snar|charm(s|ed)|suppress|airborne|immobiliz)/;
+  const heal = /<healing>|\bheal(s|ing|ed)?\b|\brestor\w* (\S+ ){0,4}?health|omnivamp|life ?steal/i;
+  for (const c of Object.values(raw.data)) {
+    const texts = c.spells.map(s => s.tooltip + " " + s.description), all = texts.join(" ");
+    const cc = texts.filter(t => { const tags = [...t.matchAll(/<status>(.*?)<\/status>/gi)].map(m => m[1]); return tags.length ? tags.some(x => stop.test(x)) : plain.test(t); }).length + (plain.test(c.passive.description) ? 1 : 0);
+    out[c.key] = {cc, heal:[...texts, c.passive.description].filter(t => heal.test(t)).length, magic:(all.match(/<magicDamage>/gi) ?? []).length, physical:(all.match(/<physicalDamage>/gi) ?? []).length};
+  }
+  return out;
+}
+async function loadTeam(champion, version) {
+  const people = side => Object.entries(draft[side]).filter(([, k]) => byKey.has(k) && k !== champion.key).map(([role, k]) => ({role:ROLES.find(r => r.file === role), champion:byKey.get(k)}));
+  const team = {enemy:people("enemy"), ally:people("ally")};
+  const ranks = async p => { p.ranks = await pull("build/" + p.champion.key + "_", version, v => loadBuild(p.champion, null, v)); };
+  [team.sets, team.kits, team.lanes] = await Promise.all([pull("sets/" + champion.key, version, v => loadSets(champion, v)), pull("kits", version, loadKits), pull("lanes", version, lanesPlayed),
+    ...team.enemy.map(ranks), ...team.ally.map(p => ranks(p).catch(() => {}))]);
+  return team.kits ? team : null;
+}
+
+const has = (item, ...tags) => tags.some(t => item?.tags?.includes(t));
+const cutsHealing = item => /Wounds/.test(item?.description ?? "");
+const percentPen = item => /%\s*<\/attention>\s*(Armor|Magic) Pen/i.test(item?.description ?? "");
+const passives = item => [...(item?.description ?? "").matchAll(/<passive>(.*?)<\/passive>/g)].map(m => m[1]);
+// Items with the same named passive, such as Lifeline or Spellblade, cannot be owned or do not work together.
+const clash = (a, b) => a.name === b.name || percentPen(a) && percentPen(b) || cutsHealing(a) && cutsHealing(b) || passives(a).some(p => passives(b).includes(p));
+
+// What one champion brings to a fight, judged by what its players usually buy.
+function profile(p, rank, team, data) {
+  const at = code => p.ranks?.[code]?.[p.role.code]?.[0], enough = e => e?.[6]?.[1] >= 200;
+  const entry = enough(at(rank.code)) ? at(rank.code) : at("8") ?? Object.values(p.ranks?.["8"] ?? {}).map(r => r[0]).sort((a, b) => b[6][1] - a[6][1])[0];
+  const items = [...new Set([...(entry?.[3]?.[2] ?? []), ...(entry?.[5] ?? []).slice(0, 3).flat().map(o => o[0])])].map(id => data.items[id]).filter(i => i && !has(i, "Boots"));
+  const count = f => items.filter(f).length, kit = team.kits[p.champion.key] ?? {cc:0, heal:0, magic:1, physical:1}, magicItems = count(i => has(i, "SpellDamage")), adItems = count(i => has(i, "Damage", "CriticalStrike") && !has(i, "SpellDamage"));
+  const byItems = magicItems + adItems >= 3, sum = kit.magic + kit.physical;
+  const usual = team.lanes?.[p.champion.key], damage = usual?.[p.role.file]?.[1] ?? Object.values(usual ?? {})[0]?.[1] ?? 15000;
+  return {name:p.champion.name, damage, magic:byItems ? magicItems / (magicItems + adItems) : sum ? kit.magic / sum : .5, cc:kit.cc,
+    heal:kit.heal + (count(i => has(i, "LifeSteal", "SpellVamp")) >= 3 ? 1 : 0),
+    tank:items.length > 0 && count(i => has(i, "Armor", "SpellBlock", "Health") && !has(i, "Damage", "SpellDamage", "CriticalStrike")) >= items.length * .5 && damage > 9000,
+    attacks:count(i => has(i, "CriticalStrike", "AttackSpeed")) >= Math.max(2, items.length * .4)};
+}
+const names = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list.at(-1);
+
+const share = v => v > .95 ? "Nearly all" : "About " + percent(v, 0);
+
+function teamPlan(b, build, rank, role) {
+  const {team, data, champion} = build, item = id => data.items[id];
+  if (!team || team.enemy.length < 3 || !b.core) return null;
+  const foes = team.enemy.map(p => profile(p, rank, team, data)), total = foes.reduce((s, f) => s + f.damage, 0), magic = foes.reduce((s, f) => s + f.damage * f.magic, 0) / total, physical = 1 - magic;
+  const mainly = type => foes.map(f => [f.name, f.damage * (type === "magic" ? f.magic : 1 - f.magic)]).sort((a, c) => c[1] - a[1]).filter(([, d], i, all) => i < 3 && d > all[0][1] * .45).map(f => f[0]);
+  const lockers = foes.filter(f => f.cc >= 2).sort((a, c) => c.cc - a.cc), control = foes.reduce((s, f) => s + f.cc, 0) * 5 / foes.length;
+  const healers = foes.filter(f => f.heal >= 2).sort((a, c) => c.heal - a.heal), healing = healers.reduce((s, f) => s + f.heal - 1, 0), tanks = foes.filter(f => f.tank), attackers = foes.filter(f => f.attacks);
+  const heavy = control >= 8 && lockers.length >= 2;
+  const need = {armor:physical >= .62 ? (physical - .5) * 4 + (attackers.length > 1 ? .4 : 0) : 0, resist:magic >= .5 ? (magic - .4) * 4 : 0, wounds:healing >= 3 ? .8 + healing * .1 : 0, pierce:tanks.length > 1 ? .5 + tanks.length * .25 : 0};
+  const why = {armor:`${share(physical)} of their damage is physical, mainly from ${names(mainly("physical"))}.`, resist:`${share(magic)} of their damage is magic, mainly from ${names(mainly("magic"))}.`,
+    wounds:`Cuts the healing of ${names(healers.slice(0, 3).map(f => f.name))}.`, pierce:`Gets through the defenses of ${names(tanks.map(f => f.name))}.`, control:`Shortens crowd control from ${names(lockers.slice(0, 3).map(f => f.name))}.`};
+  const does = {armor:i => has(i, "Armor"), resist:i => has(i, "SpellBlock", "MagicResist"), wounds:cutsHealing, pierce:percentPen};
+
+  const mine = team.sets?.[rank.code + "/" + role.code], enough = s => s?.boots.reduce((n, x) => n + x[2], 0) >= 1000, sets = enough(mine) ? mine : team.sets?.["8/" + role.code] ?? mine ?? {boots:[], sets:[]};
+  const reasons = [], core = b.core.ids.map(Number).filter(id => item(id) && !has(item(id), "Boots"));
+
+  // boots: how popular they are for this champion, plus how well they suit this enemy team
+  const worn = sets.boots.reduce((n, x) => n + x[2], 0), options = sets.boots.filter(x => has(item(x[0]), "Boots") && x[2] >= worn * .04), popular = [...options].sort((x, y) => y[2] - x[2])[0]?.[0];
+  const usualBoots = b.core.ids.map(Number).find(id => has(item(id), "Boots")) ?? popular;
+  let boots = usualBoots;
+  if (options.length) {
+    const suits = i => (does.armor(i) ? need.armor * 1.2 : 0) + (does.resist(i) ? need.resist * 1.2 : 0) + (has(i, "Tenacity") && heavy ? .7 : 0);
+    const score = id => Math.log((options.find(x => x[0] === id)?.[2] ?? worn * .04) / worn) * .5 + suits(item(id)) + (id === usualBoots ? .1 : 0);
+    // other boots need a reason that the usual ones do not already meet
+    boots = options.map(x => x[0]).filter(id => suits(item(id)) > suits(item(usualBoots)) + .1).concat(usualBoots).sort((x, y) => score(y) - score(x))[0];
+    const i = item(boots), text = [does.resist(i) && need.resist ? why.resist : "", does.armor(i) && need.armor ? why.armor : "", has(i, "Tenacity") && heavy ? why.control : ""].filter(Boolean).join(" ");
+    if (text) reasons.push({id:boots, text, changed:boots !== usualBoots});
+  }
+
+  // later items: only finished ones that enough players of this champion buy
+  const games = new Map(), bought = (id, n) => games.set(id, Math.max(games.get(id) ?? 0, n)), inSets = new Map();
+  b.later.flat().forEach(o => bought(o.id, o.games));
+  for (const [ids, , n] of sets.sets) for (const id of ids) inSets.set(id, (inSets.get(id) ?? 0) + n);
+  inSets.forEach((n, id) => { if (n >= Math.max(30, worn * .002)) bought(id, n); });
+  const pool = [...games.keys()].filter(id => item(id)?.gold.total >= 2000 && !has(item(id), "Boots") && !core.includes(id)), fits = (id, chosen) => !chosen.some(c => clash(item(c), item(id)));
+  // purely defensive items against a kind of damage this team hardly deals
+  const wasted = id => { const i = item(id), a = has(i, "Armor"), m = has(i, "SpellBlock", "MagicResist"); return !has(i, "Damage", "SpellDamage") && (m && !a && magic < .25 || a && !m && physical < .25); };
+  const fill = (start, careful) => {
+    const path = [...start], all = [...b.later.flat().map(o => o.id), ...pool], order = careful ? [...all.filter(id => !wasted(id)), ...all.filter(wasted)] : all;
+    for (const o of order) if (path.length < 5 && !path.includes(o) && pool.includes(o) && fits(o, path)) path.push(o);
+    return path;
+  };
+  const usual = fill(core), picks = [];
+  for (const [kind] of Object.entries(need).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1])) {
+    const covered = [...core, ...picks].find(id => does[kind](item(id)));
+    if (covered) { const r = reasons.find(r => r.id === covered); if (r) r.text += " " + why[kind]; else reasons.push({id:covered, text:why[kind], changed:false}); continue; }
+    if (picks.length === 2) continue;
+    const id = pool.filter(id => does[kind](item(id)) && !picks.includes(id) && fits(id, [...core, ...picks])).sort((x, y) => games.get(y) - games.get(x))[0];
+    if (id) { picks.push(id); reasons.push({id, text:why[kind], changed:true}); }
+    else if (kind === "wounds") {
+      const own = profile({champion, role, ranks:build.enemy ? null : build.stats.ranks}, rank, team, data), tag = own.tank ? "Armor" : own.magic > .5 ? "SpellDamage" : "Damage";
+      const part = Object.entries(data.items).find(([, i]) => cutsHealing(i) && i.gold.total <= 1000 && i.gold.purchasable && has(i, tag));
+      if (part) reasons.push({id:+part[0], text:`${why.wounds} Players of ${champion.name} rarely finish an item for this, so consider only this cheap part.`, extra:true});
+    }
+  }
+  const path = fill([...core, ...picks], true), dropped = usual.filter(id => wasted(id) && !path.includes(id)), instead = path.filter(id => !usual.includes(id) && !picks.includes(id));
+  if (dropped.length && instead.length) reasons.push({id:instead[0], text:`Takes the place of ${names(dropped.map(id => item(id).name))}, because this team deals almost no ${magic < .25 ? "magic" : "physical"} damage.`, changed:true});
+  for (const r of reasons) if (picks.includes(r.id)) r.changed = !usual.slice(0, core.length + picks.length).includes(r.id);
+  const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
+  const warning = friends.length < 4 ? "" : ourMagic < .12 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
+  return {boots, path, core:core.length, reasons, magic, physical, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
+}
+function planCard(plan, build, item) {
+  const changed = new Map(plan.reasons.filter(r => r.changed).map(r => [r.id, r])), chips = [], n = list => names(list.map(f => f.name));
+  if (plan.tanks.length > 1) chips.push(["Durable", n(plan.tanks)]);
+  if (plan.lockers.length) chips.push(["Heavy crowd control", n(plan.lockers.slice(0, 4))]);
+  if (plan.healers.length) chips.push(["Strong healing", n(plan.healers)]);
+  const bar = make("div", {className:"split"}); bar.style.setProperty("--p", percent(plan.physical, 1)); bar.setAttribute("aria-hidden", "true");
+  const show = id => { const [name, icon] = item(id); return make("div", {className:"item" + (changed.has(id) ? " changed" : "")}, picture(icon), name, changed.has(id) ? make("small", {textContent:"For this team"}) : null); };
+  const order = [plan.path[0], plan.boots, ...plan.path.slice(1)].filter(Boolean);
+  return card("Build for this enemy team", `${changed.size ? plural(changed.size, "change") + " from the usual build" : "The usual build already suits this team"}.${plan.missing ? ` ${plural(plan.missing, "enemy").replace("enemys", "enemies")} still unknown.` : ""}`,
+    make("div", {className:"items path"}, ...order.map(show)),
+    plan.reasons.length ? make("ul", {className:"reasons"}, ...plan.reasons.map(r => make("li", {}, picture(item(r.id)[1]), make("span", {}, make("b", {textContent:item(r.id)[0]}), " ", r.text)))) : null,
+    make("div", {className:"enemy-team"}, make("div", {}, make("p", {}, `Enemy damage: about ${percent(plan.physical, 0)} physical, ${percent(plan.magic, 0)} magic`), bar), ...chips.map(([k, v]) => make("p", {}, make("b", {textContent:k + ": "}), v))),
+    plan.warning ? make("p", {className:"fact", textContent:plan.warning}) : null,
+    make("p", {className:"small", textContent:"The items come from real games. Fitting them to this team is a judgment, not a measured win rate."}));
+}
 
 // ------------------------------------------------------------ glass
 /* Bends the backdrop near each panel's rim, like the edge of a thick lens. Only Chromium browsers can
