@@ -159,7 +159,7 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
 .versus { flex:none; display:flex; align-items:center; gap:16px; padding:16px 24px; }
 .versus .faces { display:flex; } .versus .faces img { width:58px; height:58px; border-radius:18px; box-shadow:0 0 0 2px rgba(77,155,255,.9); }
 .versus .faces img + img { margin-left:-10px; margin-top:12px; box-shadow:0 0 0 2px rgba(255,107,107,.95); }
-.versus p { color:var(--muted); }
+.versus p { color:var(--muted); } .versus .quiet { flex:none; margin-left:auto; }
 .cards { flex:none; display:grid; grid-template-columns:minmax(330px,5fr) 7fr; gap:14px; }
 .stack { display:flex; flex-direction:column; gap:14px; min-width:0; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -243,7 +243,7 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
   .pos { min-width:20px; } .name { gap:10px; font-size:15px; } .name .who { min-width:0; white-space:normal; line-height:1.2; } .name img { width:38px; height:38px; flex:none; }
   .tiles { grid-template-columns:1fr; gap:10px; padding:2px 14px 16px; } .tile .star { margin-top:-22px; right:6px; }
 
-  .versus { padding:14px 16px; gap:14px; align-items:flex-start; } .versus .faces { flex:none; } .versus .faces img { width:46px; height:46px; border-radius:15px; }
+  .versus { padding:14px 16px; gap:14px; align-items:flex-start; } .versus { flex-wrap:wrap; } .versus > div:nth-child(2) { flex:1; min-width:0; } .versus .quiet { height:44px; width:100%; } .versus .faces { flex:none; } .versus .faces img { width:46px; height:46px; border-radius:15px; }
   .card { padding:16px; } .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .pair .items { gap:8px; } .pair .item { width:auto; flex:1 1 56px; } .later { grid-template-columns:1fr; gap:14px; }
   .slot { gap:12px; } .slot div, .key div { min-width:0; width:172px; }
   .forms { grid-template-columns:1fr; }
@@ -375,7 +375,8 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
         <button type="button" class="quiet" id="draft-me">This is me</button><button type="button" class="quiet" id="draft-clear">Clear</button></form>
     </div>
     <div class="versus glass"><div class="faces" id="d-faces"></div><div><h1 id="d-title">Pick a champion, role and rank</h1>
-      <p id="d-sub">Add a lane opponent to get the build that players use in that exact matchup.</p></div></div>
+      <p id="d-sub">Add a lane opponent to get the build that players use in that exact matchup.</p></div>
+      <button type="button" class="quiet" id="d-report" title="Downloads a text file with what this page read, looked up and decided">Save report</button></div>
     <div class="cards" id="d-cards" hidden></div>
   </div>
 </section>
@@ -428,16 +429,24 @@ function updated(time) {
   return isNaN(d) ? "" : ", updated " + d.toLocaleDateString("en-US", {day:"numeric", month:"short", year:"numeric"});
 }
 
+// ------------------------------------------------------------ what happened, for "Save report"
+const trail = [];
+let lastRead = null;
+function note(...what) { trail.push([new Date().toISOString().slice(11, 23), ...what]); if (trail.length > 250) trail.shift(); }
+addEventListener("error", e => note("script error", e.message, e.lineno));
+addEventListener("unhandledrejection", e => note("script error", String(e.reason?.stack ?? e.reason)));
+
 // ------------------------------------------------------------ loading
 class NotFound extends Error {}
 async function getJson(url) {
-  const host = new URL(url).host, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000);
+  const host = new URL(url).host, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000), began = performance.now();
   try {
     let response, text;
     try {
       response = await fetch(url, {credentials:"omit", signal:stop.signal});
       text = await response.text();
-    } catch (e) { throw new Error("Could not load data from " + host + ". Check your internet connection, or an ad blocker that may be stopping it."); }
+    } catch (e) { note("download failed", url.replace("https://", ""), String(e)); throw new Error("Could not load data from " + host + ". Check your internet connection, or an ad blocker that may be stopping it."); }
+    note("download", url.replace("https://", ""), response.status, text.length, Math.round(performance.now() - began) + " ms");
     if (response.status === 403 || response.status === 404) throw new NotFound("The statistics server has no data at the expected address.");
     if (response.status === 429) throw new Error(host + " is limiting requests. Wait a minute and try again.");
     if (!response.ok) throw new Error(host + " answered with error " + response.status + ". Try again in a few minutes.");
@@ -582,7 +591,7 @@ function expandRanking({lanes, time, matches, banTotal}) {
 // ------------------------------------------------------------ messages and tabs
 const TABS = ["counters", "best", "builds"], notes = {counters:["", false], best:["", false], builds:["", false]};
 let activeTab = "counters";
-function say(tab, text, problem = false) { notes[tab] = [text, problem]; if (tab === activeTab) showNote(); }
+function say(tab, text, problem = false) { notes[tab] = [text, problem]; if (text) note("message", tab, text); if (tab === activeTab) showNote(); }
 function showNote() { const [text, problem] = notes[activeTab]; $("status").textContent = text; $("status").classList.toggle("problem", problem); $("status").classList.toggle("busy", text.endsWith("\u2026")); }
 const phone = matchMedia("(max-width:760px)"), scrolls = matchMedia("(max-width:760px), (max-height:640px)"), places = {};
 // Where the whole page scrolls, the results start below the controls, so go to them once they are there.
@@ -1483,6 +1492,7 @@ function tapSlot(side, role) {
     for (const [r, k] of [[role, a], [slot.role, b]]) { if (k) draft[side][r] = k; else delete draft[side][r]; if (draft.notes[k] === "role") delete draft.notes[k]; }
     if (side === "enemy") draft.guess = false;
     if (side === "ally") draft.you = draft.you === role ? slot.role : draft.you === slot.role ? role : draft.you;
+    note("swapped roles", side, slot.role, role);
     slot = null; return draftChanged();
   }
   slot = slot && slot.side === side && slot.role === role ? null : {side, role};
@@ -1517,13 +1527,15 @@ function drawDraft() {
 }
 function fillSlot(champion) {
   const {side, role} = slot;
+  note("changed", side, role, nameOf(draft[side][role]), champion.name);
   put(side, role, champion.key); delete draft.notes[champion.key];
   slot = null; draftChanged();
 }
 
 let readingNumber = 0;
 async function takePicture(file) {
-  const mine = ++readingNumber;
+  const mine = ++readingNumber, began = performance.now();
+  lastRead = null;
   if (activeTab !== "builds") openTab("builds");
   say("builds", "Reading the screenshot\u2026");
   try {
@@ -1532,6 +1544,8 @@ async function takePicture(file) {
     let bitmap;
     try { bitmap = await createImageBitmap(file); } catch (e) { throw new Error("That file is not a picture this browser can open."); }
     const [read, ranking] = await Promise.all([readScreenshot(bitmap, bitmap.width, bitmap.height), rolesPlayed().catch(() => ({}))]);
+    lastRead = {size:[bitmap.width, bitmap.height], ms:Math.round(performance.now() - began), found:!!read, ...(read && {window:read.win, you:read.you, ...Object.fromEntries(["ally", "enemy"].map(side => [side, read[side].map(p => ({
+      name:p.key ? nameOf(p.key) : null, score:+p.score.toFixed(3), lead:+p.lead.toFixed(3), picking:p.picking, ...(p.roles && {gold:+p.gold.toFixed(2), roles:Object.fromEntries(Object.entries(p.roles).map(([r, v]) => [r, +v.toFixed(2)]))})}))]))})};
     if (mine !== readingNumber) return;
     if (!read) throw new Error("Could not find champion select in that picture. Use a screenshot of the whole League client window.");
     Object.assign(draft, {on:true, guess:true, ally:{}, enemy:{}, notes:{}}); slot = null;
@@ -1651,7 +1665,13 @@ const passives = item => [...(item?.description ?? "").matchAll(/<passive>(.*?)<
 // Items with the same named passive, such as Lifeline or Spellblade, cannot be owned or do not work together.
 const clash = (a, b) => a.name === b.name || percentPen(a) && percentPen(b) || cutsHealing(a) && cutsHealing(b) || passives(a).some(p => passives(b).includes(p));
 // What an item adds to a champion's defenses, from Riot's item text.
+const defenses = new WeakMap();
 const defense = item => {
+  if (!item) return readDefense(item);
+  if (!defenses.has(item)) defenses.set(item, readDefense(item));
+  return defenses.get(item);
+};
+const readDefense = item => {
   const add = stat => +(item?.description?.match(new RegExp(`<attention>(\\d+)</attention>\\s*${stat}(?!\\w)`))?.[1] ?? 0);
   const text = item?.description?.replace(/<[^>]*>/g, "") ?? "";
   return {health:add("Health"), armor:add("Armor"), resist:add("Magic Resist"), crit:/less damage from Critical/i.test(text),
@@ -1746,6 +1766,8 @@ function teamPlan(b, build, rank, role) {
   return plan;
 }
 
+// In how much longer a champion survives: 15% is a clear gain, and within 5% two items are about equal. Both are judgment calls.
+const CLEARLY = Math.log(1.15), ABOUT_EQUAL = Math.log(1.05);
 function choose(b, build, rank, role, foes) {
   const {team, data, champion} = build, item = id => data.items[id];
   const total = foes.reduce((s, f) => s + f.damage, 0), magic = magicPart(foes), physical = 1 - magic;
@@ -1811,24 +1833,47 @@ function choose(b, build, rank, role, foes) {
     for (const id of ids) { const d = defense(item(id)); health += d.health; armor += d.armor + d.later.armor; resist += d.resist + d.later.resist; if (d.crit) critical = 1 - .3 * crits; }
     return Math.log(health / (physical * critical * 100 / (100 + armor) + magic * 100 / (100 + resist)));
   };
+  const steps = [];        // how the later items were weighed, for the report
   if (sturdy) {
     const open = path.filter(id => !core.includes(id) && !picks.includes(id) && shield(id)), kept = path.filter(id => !open.includes(id)), chosen = [];
     // how much popularity counts; a support's items also help the team, which this does not see, so there it counts for more
-    const habit = role.file === "supp" ? .12 : .04;
+    const habit = role.file === "supp" ? .12 : .04, owned = list => [...kept, ...list, boots].filter(Boolean);
+    const worth = (id, now) => survives([...now, id]) - survives(now) + habit * Math.log(games.get(id)) + (usual.includes(id) ? .03 : 0) - (wasted(id) ? .2 : 0);
+    // items against the clearly smaller part of the damage: they need a better case, and wait when the gain is about equal
+    const minor = physical >= .55 ? "resist" : magic >= .55 ? "armor" : "", other = minor === "armor" ? "resist" : "armor";
+    const offType = id => minor !== "" && defense(item(id))[minor] > defense(item(id))[other];
+    const rank = (list, now) => list.map(id => ({id, worth:worth(id, now)})).sort((x, y) => y.worth - x.worth);
     while (chosen.length < open.length) {
-      const now = [...kept, ...chosen, boots].filter(Boolean), before = survives(now);
-      const worth = id => survives([...now, id]) - before + habit * Math.log(games.get(id)) + (usual.includes(id) ? .03 : 0) - (wasted(id) ? .2 : 0);
-      const next = pool.filter(id => shield(id) && !now.includes(id) && fits(id, now)).map(id => [id, worth(id)]).sort((x, y) => y[1] - x[1])[0]?.[0];
-      if (!next) break;
-      chosen.push(next);
+      const now = owned(chosen), next = rank(pool.filter(id => shield(id) && !now.includes(id) && fits(id, now)), now);
+      if (!next.length) break;
+      steps.push(next.slice(0, 6).map(({id, worth}) => [item(id).name, +worth.toFixed(3)]));
+      chosen.push(next[0].id);
     }
-    if (chosen.length === open.length && chosen.some(id => !open.includes(id))) {
-      const gone = open.filter(id => !chosen.includes(id));
-      let k = 0, n = 0;
-      path.forEach((id, i) => { if (open.includes(id)) path[i] = chosen[k++]; });
-      for (const id of chosen) if (!open.includes(id)) {
-        const d = defense(item(id)), adds = [d.armor && d.armor + " armor", d.resist && d.resist + " magic resist"].filter(Boolean).join(" and ");
-        reasons.push({id, text:`${adds ? adds + ", in" : "In"} place of ${item(gone[n++]).name}. ${d.resist > d.armor ? why.resist : why.armor}`, changed:!usual.includes(id)});
+    if (chosen.length === open.length) {
+      for (const id of chosen.filter(id => !open.includes(id) && offType(id))) {
+        const at = chosen.indexOf(id), rest = chosen.filter(c => c !== id);
+        const back = open.filter(o => !chosen.includes(o) && fits(o, owned(rest))).sort((x, y) => survives(owned([...rest, y])) - survives(owned([...rest, x])))[0];
+        if (!back) continue;
+        const gain = survives(owned(chosen)) - survives(owned([...rest, back]));
+        steps.push([`${item(id).name} over ${item(back).name}`, +gain.toFixed(3), gain >= CLEARLY ? "kept" : "not enough"]);
+        if (gain < CLEARLY) chosen[at] = back;
+      }
+      const added = chosen.filter(id => !open.includes(id));
+      if (added.length) {
+        const sorted = [];
+        for (let left = [...chosen]; left.length; left = left.filter(id => !sorted.includes(id))) {
+          const now = owned(sorted), next = rank(left, now), first = next[0], main = offType(first.id) && next.find(n => !offType(n.id) && first.worth - n.worth <= ABOUT_EQUAL);
+          sorted.push((main || first).id);
+        }
+        const gone = open.filter(id => !chosen.includes(id));
+        let k = 0, n = 0;
+        path.forEach((id, i) => { if (open.includes(id)) path[i] = sorted[k++]; });
+        const has = side => owned(sorted).reduce((sum, id) => sum + defense(item(id))[side], 0);
+        for (const id of sorted) if (!open.includes(id)) {
+          const d = defense(item(id)), adds = [d.armor && d.armor + " armor", d.resist && d.resist + " magic resist"].filter(Boolean).join(" and "), type = d.resist > d.armor ? "resist" : "armor";
+          const because = offType(id) ? `You already have ${has(other)} ${other === "armor" ? "armor" : "magic resist"}, so ${minor === "armor" ? "armor" : "magic resist"} now protects you more, mainly from ${names(mainly(minor === "armor" ? "physical" : "magic"))}.` : why[type];
+          reasons.push({id, text:`${adds ? adds + ", in" : "In"} place of ${item(gone[n++]).name}. ${because}`, changed:!usual.includes(id)});
+        }
       }
     }
   } else {
@@ -1839,7 +1884,7 @@ function choose(b, build, rank, role, foes) {
   const worth = [...path, boots].filter(Boolean).map(id => defense(item(id))), armor = worth.reduce((s, d) => s + d.armor, 0), resist = worth.reduce((s, d) => s + d.resist, 0);
   const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
   const warning = friends.length < 4 ? "" : ourMagic < .15 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
-  return {boots, path, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
+  return {boots, path, usual, steps, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
 }
 
 // After two enemies trade roles: how that changed their damage. Compares with the last teams that were shown.
@@ -1874,6 +1919,44 @@ function planCard(plan, build, item, moved) {
     plan.warning ? make("p", {className:"fact", textContent:plan.warning}) : null,
     make("p", {className:"small", textContent:"The items come from real games. Fitting them to this team is a judgment, not a measured win rate, and the damage split is an estimate."}));
 }
+
+// ------------------------------------------------------------ the report
+/* A text file that says what the page read, looked up and decided, to find out later why it gave the advice it gave.
+   It is made only when "Save report" is pressed, holds no names or accounts, and goes nowhere but to a download. */
+const VERSION = "2026-12-29";
+function saveReport() {
+  const role = roleOf("d"), rank = rankOf("d"), who = key => key ? nameOf(+key) : null, side = s => Object.fromEntries(ROLES.map(r => [r.name, who(draft[s][r.file])]));
+  const report = {page:{version:VERSION, saved:new Date().toISOString(), address:location.protocol === "file:" ? "opened as a file" : location.origin + location.pathname, browser:navigator.userAgent, window:[innerWidth, innerHeight, devicePixelRatio], patches},
+    form:{tab:activeTab, champion:$("d-champion").value, role:role.name, opponent:$("d-enemy").value, rank:rank.name, patch:$("d-patch").value || "Newest"},
+    teams:draft.on ? {you:roleName(draft.you), ally:side("ally"), enemy:side("enemy"), rolesGuessed:draft.guess, marks:Object.fromEntries(Object.entries(draft.notes).map(([k, n]) => [who(k), n]))} : null,
+    screenshot:lastRead};
+  let text = "";
+  if (shownBuild) try {
+    const {champion, enemy, stats, data, wide, team, teamProblem} = shownBuild, item = id => data.items[id]?.name ?? "Item " + id;
+    const exact = readBuild(stats, rank, role, enemy), general = wide?.ranks && readBuild(wide, rank, role, null), b = enemy && general && !(exact?.games >= 100) ? general : exact;
+    report.build = {champion:champion.name, opponent:enemy?.name ?? null, title:$("d-title").textContent, line:$("d-sub").textContent, patch:stats.version, usesGeneralBuild:b !== exact, teamProblem,
+      core:b?.core && {items:b.core.ids.map(item), games:b.core.games, wins:b.core.wins}, later:b?.later.map(l => l.map(o => [item(o.id), o.wins, o.games])), games:b?.games, updated:b?.time};
+    const plan = b && teamPlan(b, shownBuild, rank, role);
+    if (plan) report.advice = {items:[item(plan.path[0]), item(plan.boots), ...plan.path.slice(1).map(item)], usual:plan.usual.map(item), physical:+plan.physical.toFixed(3), magic:+plan.magic.toFixed(3), armor:plan.armor, magicResist:plan.resist, defensive:plan.sturdy,
+      reasons:plan.reasons.map(r => ({item:item(r.id), changed:!!r.changed, text:r.text})), weighed:plan.steps, notes:[plan.check, ...plan.vary, ...plan.swaps].filter(Boolean),
+      enemies:plan.foes.map(f => ({name:f.name, role:f.role.name, damage:f.damage, magic:+f.magic.toFixed(2), crit:+f.crit.toFixed(2), control:f.cc, healing:f.heal, durable:f.tank,
+        builds:f.ways?.filter(w => w.part).map(w => [BUILDS[w.kind], +w.part.toFixed(2)]) ?? "short list", bought:listed(team.enemy.find(p => p.champion.key === f.key), rank, data).map(l => [l.item.name, l.games])}))};
+    const sets = team?.sets?.[rank.code + "/" + role.code] ?? team?.sets?.["8/" + role.code];
+    if (sets) { const n = new Map(); for (const [ids, , games] of sets.sets) for (const id of ids) n.set(item(id), (n.get(item(id)) ?? 0) + games);
+      report.bought = {boots:sets.boots.map(([id, , games]) => [item(id), games]), items:[...n].sort((a, b) => b[1] - a[1])}; }
+    text = plan ? $("d-cards").querySelector(".team-build")?.innerText ?? "" : "";
+  } catch (e) { report.problem = String(e?.stack ?? e); }
+  report.log = trail;
+  const list = s => draft.on ? ROLES.map(r => `${r.name}: ${who(draft[s][r.file]) ?? "empty"}`).join(", ") : "none";
+  const lines = [`Rift Helper report, ${new Date().toLocaleString("en-US")}`, "", $("d-title").textContent, $("d-sub").textContent, `Your team   ${list("ally")}`, `Enemy team  ${list("enemy")}`, `Message     ${$("status").textContent}`, "",
+    text.replace(/\n{2,}/g, "\n"), "", "Details, for finding faults", JSON.stringify(report, null, 1)];
+  const link = make("a", {href:URL.createObjectURL(new Blob([lines.join("\r\n")], {type:"text/plain"}))}), t = new Date(), two = n => String(n).padStart(2, "0");
+  link.download = `rift-helper-report-${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}.txt`;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  say("builds", "Report saved as " + link.download + ". Send it together with your champion select screenshot.");
+}
+$("d-report").onclick = saveReport;
 
 // ------------------------------------------------------------ glass
 /* Bends the backdrop near each panel's rim, like the edge of a thick lens. Only Chromium browsers can
