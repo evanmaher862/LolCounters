@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060c1a">
 <title>Rift Helper</title>
+<link rel="preconnect" href="https://ddragon.leagueoflegends.com" crossorigin>
+<link rel="preconnect" href="https://stats2.u.gg" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1a33'/%3E%3Cpath d='M6 8h5l6 8-6 8H6l6-8z' fill='%234d9bff'/%3E%3Cpath d='M26 8h-4l-4 5 2 3-2 3 4 5h4l-6-8z' fill='%23ff6b6b'/%3E%3C/svg%3E">
 <style>
 :root { --night:#060c1a; --blue:#2f7dff; --red:#e8434f; --river:#1fc7b6; --gold:#ffc832;
@@ -148,7 +150,7 @@ th { font-weight:400; }
 body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; inset:14px; z-index:20; display:grid; place-items:center; border-radius:28px; font:650 24px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; background:rgba(9,20,46,.9); box-shadow:inset 0 0 0 2px #8fc0ff; pointer-events:none; }
 .path { gap:14px 18px; } .item small { display:block; margin-top:3px; color:#a9d3ff; font-size:12px; } .item.changed img { box-shadow:0 0 0 2.500px #7db8ff, 0 0 18px rgba(77,155,255,.65); }
 .reasons { list-style:none; margin:18px 0 0; padding:16px 0 0; border-top:1px solid var(--hair); display:grid; gap:11px; } .reasons li { display:flex; align-items:center; gap:12px; max-width:95ch; } .reasons b { font-weight:650; } .reasons img { width:34px; height:34px; border-radius:11px; flex:none; background:var(--well); }
-.enemy-team { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); display:grid; gap:6px; } .enemy-team b { font-weight:600; }
+.enemy-team { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); display:grid; gap:6px; } .enemy-team b { font-weight:600; } .enemy-team .note { color:#cfe0fb; max-width:95ch; }
 .split { height:9px; max-width:420px; margin:6px 0 8px; border-radius:99px; background:linear-gradient(90deg,#ff8a5c 0 calc(var(--p) - 1px),transparent 0 calc(var(--p) + 1px),#6d9bff 0); }
 .small { color:var(--muted); font-size:13px; margin-top:12px; } .card .fact + .small { margin-top:0; } .team-build { grid-column:1 / -1; } .enemy-team + .fact { margin:12px 0 0; }
 
@@ -391,7 +393,7 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
        [ {lane: [ [champion, _, wins, games, ...], ... ]}, {champion: bans, total_matches}, time, matches ]
    "All Ranks" (code 8 / overall) is every rank added together. */
 const DDRAGON = "https://ddragon.leagueoflegends.com", UGG = "https://stats2.u.gg/lol/1.5", WORLD = "12";
-const ROLES = [["Top","4","top"], ["Jungle","1","jungle"], ["Mid","5","mid"], ["ADC","3","adc"], ["Support","2","supp"]]
+const ROLES = [["Top","4","top"], ["Jungle","1","jungle"], ["Mid","5","mid"], ["Bottom","3","adc"], ["Support","2","supp"]]
   .map(([name, code, file]) => ({name, code, file}));
 const RANKS = [["All Ranks","8","overall"], ["Iron","12","iron"], ["Bronze","7","bronze"], ["Silver","6","silver"],
   ["Gold","5","gold"], ["Platinum","4","platinum"], ["Emerald","16","emerald"], ["Diamond","3","diamond"],
@@ -617,14 +619,15 @@ for (const t of TABS) {
 const TROPHY = '<svg viewBox="0 0 20 20" role="img"><title></title><g fill="none" stroke="#ffc832" stroke-width="1.7"><path d="M4.9 3.2H3.4a2 2 0 0 0-2 2.2c.2 2.6 2 4.3 4.6 4.6"/><path d="M15.1 3.2h1.5a2 2 0 0 1 2 2.2c-.2 2.6-2 4.3-4.6 4.6"/></g><path fill="#ffc832" d="M4.6 1.4h10.8c0 7.100-2 10.400-4.400 10.900v2.500h2.200v1.700H6.800v-1.700H9v-2.500C6.600 11.800 4.600 8.500 4.600 1.400z"/><path fill="#ffe88c" d="M6.400 2.800H8v5H7.200C6.600 6.400 6.400 4.500 6.400 2.800z"/><path fill="#cd9119" d="M5.200 16.400h9.600v2.400H5.200z"/></svg>';
 // Ties go to the champion with more games, then to the alphabet. The other direction is the same list upside down.
 const usualDown = key => key !== "name" && key !== "yours";
+const ALPHABET = new Intl.Collator();
 function sortRows(rows, key, down) {
-  const usual = usualDown(key), sign = usual ? -1 : 1, byName = (a, b) => a.name.localeCompare(b.name);
+  const usual = usualDown(key), sign = usual ? -1 : 1, byName = (a, b) => ALPHABET.compare(a.name, b.name);
   const sorted = [...rows].sort(key === "name" ? byName : (a, b) => sign * (a[key] - b[key]) || b.games - a.games || byName(a, b));
   return down === usual ? sorted : sorted.reverse();
 }
 class SortTable {
   constructor(prefix, columns, changed, pickTip, pick) {
-    Object.assign(this, {columns, changed, pickTip, pick, key:"rate", down:true, table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
+    Object.assign(this, {columns, changed, pickTip, pick, key:"rate", down:true, made:new WeakMap(), table:$(prefix + "-table"), select:$(prefix + "-sort"), order:$(prefix + "-order")});
     this.select.append(...[...columns.filter(c => c.key !== "name"), columns[0]].map(c => new Option(c.option, c.key)));
     this.select.onchange = () => this.sort(this.select.value);
     this.order.onclick = () => this.sort(this.key, !this.down);
@@ -651,14 +654,26 @@ class SortTable {
   // The trophy belongs to one champion, wherever the current sort puts it.
   fill(rows, trophyKey, trophyText, aboveClass, belowClass) {
     this.rows = sortRows(rows, this.key, this.down);
-    const place = new Map(sortRows(rows, this.key, usualDown(this.key)).map((r, i) => [r.key, i + 1]));
-    this.table.tBodies[0].replaceChildren(...this.rows.map(r => {
-      const tr = document.createElement("tr");
+    const down = usualDown(this.key), place = new Map(this.rows.map((r, i, all) => [r.key, this.down === down ? i + 1 : all.length - i]));
+    const body = this.table.tBodies[0], list = this.rows.map(r => {
+      let made = this.made.get(r);
+      if (!made) this.made.set(r, made = this.build(r, aboveClass, belowClass));
+      made.pos.textContent = place.get(r.key);
+      this.columns.forEach((c, i) => { if (c.key !== "name" && c.key !== "rate") made.tr.cells[i].classList.toggle("by", c.key === this.key); });
+      const trophy = made.box.querySelector("svg");
+      if (r.key !== trophyKey) trophy?.remove();
+      else if (!trophy) { made.box.insertAdjacentHTML("beforeend", TROPHY); made.box.querySelector("title").textContent = trophyText; }
+      return made.tr;
+    });
+    if (list.length !== body.rows.length || list.some((tr, i) => tr !== body.rows[i])) body.replaceChildren(...list);
+  }
+  build(r, aboveClass, belowClass) {
+      const tr = document.createElement("tr"), made = {tr};
       for (const c of this.columns) {
         const td = tr.insertCell();
         if (c.key === "name") {
           const box = document.createElement("div"), img = document.createElement("img"), pos = document.createElement("span");
-          pos.className = "pos"; pos.textContent = place.get(r.key);
+          pos.className = "pos";
           box.className = "name"; img.alt = ""; img.loading = "lazy";
           img.onerror = () => { img.onerror = null; img.src = BLANK; };
           if (byKey.has(r.key)) img.src = `${DDRAGON}/cdn/${patches[0]}/img/champion/${byKey.get(r.key).image}`;
@@ -666,18 +681,15 @@ class SortTable {
           who.className = "who"; who.textContent = r.name;
           if (pick) { who.type = "button"; tr.className = "pick"; tr.title = this.pickTip(r.name); tr.onclick = () => this.pick(r); }
           box.append(pos, img, who);
-          if (r.key === trophyKey) { box.insertAdjacentHTML("beforeend", TROPHY); box.querySelector("title").textContent = trophyText; }
-          td.append(box);
+          td.append(box); Object.assign(made, {box, pos});
         } else {
           td.textContent = c.show(r);
           if (c.key !== "rate") td.dataset.label = c.short ?? c.head;
           if (c.key === "rate") td.className = "rate " + (r.wins * 2 > r.games ? aboveClass : r.wins * 2 < r.games ? belowClass : "");
           if (c.key === "yours") td.classList.add("twin");      // 100% minus the other one, so phones leave it out
-          if (c.key === this.key && c.key !== "rate") td.classList.add("by");
         }
       }
-      return tr;
-    }));
+      return made;
   }
 }
 const gamesColumn = {key:"games", head:"Games", option:"Games played", show:r => whole(r.games)};
@@ -1120,7 +1132,7 @@ function drawBuild() {
         return make("div", {className:"option"}, picture(icon), make("div", {}, name, make("small", {textContent:`${percent(o.wins / o.games, 1)} win, ${whole(o.games)} games`}))); })
         : [make("p", {className:"fact", textContent:"No data."})])))));
   const skills = skillCard(b, spells, champion, enemy, role); skills.style.gridColumn = "1 / -1";
-  const plan = teamPlan(b, shownBuild, rank, role), advice = plan ? planCard(plan, shownBuild, item) : null;
+  const plan = teamPlan(b, shownBuild, rank, role), advice = plan ? planCard(plan, shownBuild, item, roleChange(plan, rank, v)) : null;
   if (advice) advice.classList.add("team-build");
   $("d-cards").replaceChildren(...(advice ? [advice] : []), runeCard(b, data),
     make("div", {className:"stack"}, make("div", {className:"pair"}, itemCard("Summoner spells", b.spells, spell), itemCard("Starting items", b.start, item)),
@@ -1156,7 +1168,7 @@ async function getBuild() {
     if (!stats) return say("builds", `u.gg has no build data for ${champion.name}${enemy ? " against " + enemy.name : ""}`
       + ($("d-patch").value ? " on this patch. Pick another patch." : enemy ? ". They may never meet in lane." : " right now. Try again later."), true);
     let teamProblem = false;
-    const known = Object.keys(draft.enemy).length, team = draft.on && known >= 3 ? loadTeam(champion, stats.version).catch(() => { teamProblem = true; return null; }) : null;
+    const known = Object.keys(draft.enemy).length, team = draft.on && known >= 3 ? loadTeam(champion, stats.version, rankOf("d")).catch(() => { teamProblem = true; return null; }) : null;
     const [data, spells, loaded] = await Promise.all([gameData(stats.version), abilities(champion, stats.version), team]);
     if (mine !== buildNumber) return;
     shownBuild = {champion, enemy, stats, data, spells, wide, team:loaded, teamProblem, waiting:draft.on && known < 3};
@@ -1257,32 +1269,40 @@ async function findWindow(source, W, H) {
     const gx = b + 2 * gray[i + 1] + d - a - 2 * gray[i - 1] - c, gy = c + 2 * gray[i + w] + d - a - 2 * gray[i - w] - b, m = Math.hypot(gx, gy);
     if (m > 70) edges.push(x, y, gx / m, gy / m);
   }
-  const hw = (w >> 1) + 1, hh = (h >> 1) + 1, votes = new Float32Array(hw * hh), soft = new Float32Array(hw * hh), best = [];
+  const hw = (w >> 1) + 1, hh = (h >> 1) + 1, votes = new Float32Array(hw * hh), soft = new Float32Array(hw * hh), line = new Float32Array(hw * hh), peak = new Float32Array(hw * hh), peaks = new Uint8Array(hh), starts = [0, 0, 0, 0, 0], best = [];
   let round = 0;
   for (let cw = Math.max(330, w * .2); cw < w * 1.03 && cw * 9 / 16 < h * 1.06; cw *= 1.006) {
     if (++round % 12 === 0) await pause();
     votes.fill(0);
     const r = LAYOUT.ring * cw;
-    for (let i = 0; i < edges.length; i += 4) for (const s of [-r, r]) {
-      const x = (edges[i] + s * edges[i + 2]) / 2 | 0, y = (edges[i + 1] + s * edges[i + 3]) / 2 | 0;
+    for (let i = 0; i < edges.length; i += 4) {
+      const ex = edges[i], ey = edges[i + 1], dx = r * edges[i + 2], dy = r * edges[i + 3];
+      let x = (ex - dx) / 2 | 0, y = (ey - dy) / 2 | 0;
+      if (x >= 0 && y >= 0 && x < hw && y < hh) votes[y * hw + x]++;
+      x = (ex + dx) / 2 | 0; y = (ey + dy) / 2 | 0;
       if (x >= 0 && y >= 0 && x < hw && y < hh) votes[y * hw + x]++;
     }
-    const full = 2 * Math.PI * r * 1.2;
-    for (let y = 1; y < hh - 1; y++) for (let x = 1; x < hw - 1; x++) {
-      let sum = 0;
-      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) sum += votes[(y + v) * hw + x + u];
-      soft[y * hw + x] = sum / full;
-    }
-    const raw = (x, y) => x >= 0 && y >= 0 && x < hw && y < hh ? soft[y * hw + x] : 0, ch = cw * 9 / 16;
+    // votes of each 3 x 3 square: first along the rows, then down the columns
+    const full = 2 * Math.PI * r * 1.2, ch = cw * 9 / 16;
+    for (let i = 1; i < votes.length - 1; i++) line[i] = votes[i - 1] + votes[i] + votes[i + 1];
+    for (let y = 1; y < hh - 1; y++) for (let x = 1, i = y * hw + 1; x < hw - 1; x++, i++) soft[i] = (line[i - hw] + line[i] + line[i + hw]) / full;
     // a real ring gives one sharp peak; busy artwork gives votes everywhere around as well
-    const at = (x, y) => { const v = raw(x, y); return v < .2 ? 0 : Math.max(0, Math.min(1, v) - .3 * (raw(x - 5, y) + raw(x + 5, y) + raw(x, y - 5) + raw(x, y + 5))); };
-    const band = Math.floor(Math.log(cw) / .22);
-    for (let y0 = -Math.ceil(.015 * cw); y0 + ch < h + .03 * cw; y0 += 2) for (let x0 = -Math.ceil(.015 * cw); x0 + cw < w + .015 * cw; x0 += 2) {
+    peak.fill(0); peaks.fill(0);
+    for (let y = 0, i = 0; y < hh; y++) for (let x = 0; x < hw; x++, i++) {
+      const v = soft[i];
+      if (v < .2) continue;
+      const p = Math.min(1, v) - .3 * ((x >= 5 ? soft[i - 5] : 0) + (x + 5 < hw ? soft[i + 5] : 0) + (y >= 5 ? soft[i - 5 * hw] : 0) + (y + 5 < hh ? soft[i + 5 * hw] : 0));
+      if (p > 0) { peak[i] = p; peaks[y] = 1; }
+    }
+    const band = Math.floor(Math.log(cw) / .22), edge = -Math.ceil(.015 * cw);
+    for (let y0 = edge; y0 + ch < h + .03 * cw; y0 += 2) {
+      let n = 0;
+      for (let k = 0; k < 5; k++) { const y = (y0 + (LAYOUT.first + k * LAYOUT.gap) * cw) / 2 | 0; if (y >= 0 && y < hh && peaks[y]) starts[n++] = y * hw; }
+      if (!n) continue;
+      for (let x0 = edge; x0 + cw < w + .015 * cw; x0 += 2) {
+      const left = (x0 + LAYOUT.ally * cw) / 2 | 0, right = (x0 + LAYOUT.enemy * cw) / 2 | 0, inLeft = left >= 0 && left < hw, inRight = right >= 0 && right < hw;
       let score = 0;
-      for (let k = 0; k < 5; k++) {
-        const y = (y0 + (LAYOUT.first + k * LAYOUT.gap) * cw) / 2 | 0;
-        score += at((x0 + LAYOUT.ally * cw) / 2 | 0, y) + at((x0 + LAYOUT.enemy * cw) / 2 | 0, y);
-      }
+      for (let k = 0; k < n; k++) score += (inLeft ? peak[starts[k] + left] : 0) + (inRight ? peak[starts[k] + right] : 0);
       if (score < 1) continue;
       const same = best.filter(b => b.band === band), low = same.length < 3 ? null : same.reduce((a, b) => a.score < b.score ? a : b);
       if (low && score <= low.score) continue;
@@ -1291,6 +1311,7 @@ async function findWindow(source, W, H) {
       const out = twin ?? low;
       if (out) best.splice(best.indexOf(out), 1);
       best.push({score, x:x0, y:y0, w:cw, band});
+      }
     }
   }
   best.sort((a, b) => b.score - a.score);
@@ -1310,6 +1331,8 @@ function readPortrait(img, cx, cy, r, side, known) {
   };
   for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) look(cx + u * r * .11, cy + v * r * .11, r * .87);
   if (top.score < .5) return {key:null, score:top.score, lead:0};
+  const close = scores.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).slice(0, 30);
+  known = close.map(([, i]) => known[i]); scores = close.map(([s]) => s);
   for (const step of [.05, .025]) {
     const c = top;
     for (const s of step > .03 ? [.93, 1, 1.07] : [.97, 1, 1.03]) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (u || v || s !== 1) look(c.x + u * r * step, c.y + v * r * step, c.size * s);
@@ -1374,18 +1397,24 @@ async function readScreenshot(source, W, H) {
     const w = 2600, h = Math.round(H * 2600 / W), canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d");
     c.imageSmoothingQuality = "high"; c.drawImage(source, 0, 0, w, h); [source, W, H] = [canvas, w, h];
   }
-  const known = await portraits(), img = pixels(source, W, H);
+  const loading = portraits(), img = pixels(source, W, H);
+  loading.catch(() => {});       // reported below
+  const windows = await findWindow(source, W, H), known = await loading;
   let result = null;
-  for (const win of await findWindow(source, W, H)) {
+  for (const win of windows) {
     const read = {win, ally:[], enemy:[]}, seen = () => [...read.enemy, ...read.ally].filter(p => p.key).length;
     for (const side of ["enemy", "ally"]) for (let k = 0; k < 5; k++) {
       if (read.enemy.length === 3 && !seen()) break;
       const x = win.x + LAYOUT[side] * win.w, y = win.y + (LAYOUT.first + k * LAYOUT.gap) * win.w;
       const p = readPortrait(img, x, y, LAYOUT.ring * win.w, side, known);
       // someone still picking has a bright bar on the outer edge of the row
-      const from = Math.round(win.x + (side === "ally" ? -.002 : .994) * win.w), to = from + Math.max(3, Math.round(.008 * win.w)); let bright = 0, n = 0;
-      for (let v = Math.round(y - .02 * win.w); v < y + .02 * win.w; v++) { let row = 0; for (let u = Math.max(0, from); u < Math.min(W, to); u++) {
-        const i = (v * W + u) * 4, [r, g, b] = [img.data[i], img.data[i + 1], img.data[i + 2]]; if (side === "ally" ? g > 110 && b > 130 && r < 90 : r > 150 && g < 80 && b < 95) row++; } n++; if (row > 1) bright++; }
+      // (a narrow bar: when the same colour carries on outside the window it is only the wallpaper)
+      const barred = (u, v) => { if (u < 0 || u >= W || v < 0 || v >= H) return false; const i = (v * W + u) * 4, [r, g, b] = [img.data[i], img.data[i + 1], img.data[i + 2]];
+        return side === "ally" ? g > 110 && b > 130 && r < 90 && b - g < 60 : r > 150 && g < 80 && b < 95; };
+      const span = (v, from, to) => { let k = 0; for (let u = Math.round(win.x + from * win.w), end = Math.max(u + 2, Math.round(win.x + to * win.w)); u < end; u++) if (barred(u, v)) k++; return k; };
+      let bright = 0, n = 0;
+      for (let v = Math.round(y - .02 * win.w); v < y + .02 * win.w; v++) { n++;
+        if (side === "ally" ? span(v, -.002, .006) > 1 && !span(v, -.008, -.005) : span(v, .994, 1.002) > 1 && !span(v, 1.005, 1.008)) bright++; }
       p.picking = bright > n * .7;
       read[side].push(p);
     }
@@ -1436,7 +1465,7 @@ function formFromDraft() {
   for (const [id, side] of [["d-champion", "ally"], ["d-enemy", "enemy"]]) { $(id).value = byKey.get(draft[side][draft.you])?.name ?? ""; $(id).dispatchEvent(new Event("filled")); }
 }
 function openDraft() {
-  if (!draft.on) { Object.assign(draft, {on:true, ally:{}, enemy:{}, notes:{}, you:roleOf("d").file}); slot = null; }
+  if (!draft.on) { Object.assign(draft, {on:true, guess:false, ally:{}, enemy:{}, notes:{}, you:roleOf("d").file}); slot = null; }
   const mine = findChampion($("d-champion").value).champion, foe = findChampion($("d-enemy").value).champion;
   if (mine) put("ally", draft.you, mine.key);
   if (foe && foe !== mine) put("enemy", draft.you, foe.key);
@@ -1452,6 +1481,7 @@ function tapSlot(side, role) {
   if (slot && slot.side === side && slot.role !== role && (draft[side][role] || draft[side][slot.role])) {
     const a = draft[side][slot.role], b = draft[side][role];
     for (const [r, k] of [[role, a], [slot.role, b]]) { if (k) draft[side][r] = k; else delete draft[side][r]; if (draft.notes[k] === "role") delete draft.notes[k]; }
+    if (side === "enemy") draft.guess = false;
     if (side === "ally") draft.you = draft.you === role ? slot.role : draft.you === slot.role ? role : draft.you;
     slot = null; return draftChanged();
   }
@@ -1504,7 +1534,7 @@ async function takePicture(file) {
     const [read, ranking] = await Promise.all([readScreenshot(bitmap, bitmap.width, bitmap.height), rolesPlayed().catch(() => ({}))]);
     if (mine !== readingNumber) return;
     if (!read) throw new Error("Could not find champion select in that picture. Use a screenshot of the whole League client window.");
-    Object.assign(draft, {on:true, ally:{}, enemy:{}, notes:{}}); slot = null;
+    Object.assign(draft, {on:true, guess:true, ally:{}, enemy:{}, notes:{}}); slot = null;
     let you = null;
     for (const side of ["ally", "enemy"]) {
       const seen = read[side].map((p, i) => ({...p, i})).filter((p, i, all) => p.key && all.findIndex(q => q.key === p.key) === i);
@@ -1596,17 +1626,22 @@ async function loadKits(version) {
   for (const c of Object.values(raw.data)) {
     const texts = c.spells.map(s => s.tooltip + " " + s.description), all = texts.join(" ");
     const cc = texts.filter(t => { const tags = [...t.matchAll(/<status>(.*?)<\/status>/gi)].map(m => m[1]); return tags.length ? tags.some(x => stop.test(x)) : plain.test(t); }).length + (plain.test(c.passive.description) ? 1 : 0);
-    out[c.key] = {cc, heal:[...texts, c.passive.description].filter(t => heal.test(t)).length, magic:(all.match(/<magicDamage>/gi) ?? []).length, physical:(all.match(/<physicalDamage>/gi) ?? []).length};
+    const at14 = (base, grows) => Math.round(base + grows * 13 * .93), t = c.stats;      // health, armor and magic resist at level 14
+    out[c.key] = {base:[at14(t.hp, t.hpperlevel), at14(t.armor, t.armorperlevel), at14(t.spellblock, t.spellblockperlevel)], cc, heal:[...texts, c.passive.description].filter(t => heal.test(t)).length, magic:(all.match(/<magicDamage>/gi) ?? []).length, physical:(all.match(/<physicalDamage>/gi) ?? []).length};
   }
   return out;
 }
-async function loadTeam(champion, version) {
+async function loadTeam(champion, version, rank) {
   const people = side => Object.entries(draft[side]).filter(([, k]) => byKey.has(k) && k !== champion.key).map(([role, k]) => ({role:ROLES.find(r => r.file === role), champion:byKey.get(k)}));
   const team = {enemy:people("enemy"), ally:people("ally")};
   const ranks = async p => { p.ranks = await pull("build/" + p.champion.key + "_", version, v => loadBuild(p.champion, null, v)); };
-  [team.sets, team.kits, team.lanes] = await Promise.all([pull("sets/" + champion.key, version, v => loadSets(champion, v)), pull("kits", version, loadKits), pull("lanes", version, lanesPlayed),
+  [team.sets, team.kits, team.lanes] = await Promise.all([pull("sets/" + champion.key, version, v => loadSets(champion, v)), pull("kits2", version, loadKits), pull("lanes", version, lanesPlayed),
     ...team.enemy.map(ranks), ...team.ally.map(p => ranks(p).catch(() => {}))]);
-  return team.kits ? team : null;
+  if (!team.kits) return null;
+  // the full item sets, only for enemies who are built in more than one way; without them the short list has to do
+  const data = await gameData(version);
+  await Promise.all(team.enemy.filter(p => flexible(p, rank, data) || flexible(p, RANKS[0], data)).map(async p => { p.split = await pull("split/" + p.champion.key, version, v => loadSplit(p.champion, v)).catch(() => null); }));
+  return team;
 }
 
 const has = (item, ...tags) => tags.some(t => item?.tags?.includes(t));
@@ -1615,28 +1650,105 @@ const percentPen = item => /%\s*<\/attention>\s*(Armor|Magic) Pen/i.test(item?.d
 const passives = item => [...(item?.description ?? "").matchAll(/<passive>(.*?)<\/passive>/g)].map(m => m[1]);
 // Items with the same named passive, such as Lifeline or Spellblade, cannot be owned or do not work together.
 const clash = (a, b) => a.name === b.name || percentPen(a) && percentPen(b) || cutsHealing(a) && cutsHealing(b) || passives(a).some(p => passives(b).includes(p));
+// What an item adds to a champion's defenses, from Riot's item text.
+const defense = item => {
+  const add = stat => +(item?.description?.match(new RegExp(`<attention>(\\d+)</attention>\\s*${stat}(?!\\w)`))?.[1] ?? 0);
+  const text = item?.description?.replace(/<[^>]*>/g, "") ?? "";
+  return {health:add("Health"), armor:add("Armor"), resist:add("Magic Resist"), crit:/less damage from Critical/i.test(text),
+    // extra that builds up during a fight counts for half
+    later:{armor:+(text.match(/gain (\d+) Armor/i)?.[1] ?? 0) / 2, resist:+(text.match(/gain (\d+) Magic Resist/i)?.[1] ?? 0) / 2}};
+};
+
+// Which way a damage item points: 1 ability power, 0 attack damage, .5 both, null for items without either.
+const leanOf = item => { const ap = has(item, "SpellDamage"), ad = has(item, "Damage", "CriticalStrike"); return ap ? ad ? .5 : 1 : ad ? 0 : null; };
+const BUILDS = ["ability power", "attack damage", "a mix of both"];
+/* How the players of a champion split between ability power and attack damage, from the item sets they really finished:
+   {rank/role: [[games, average lean, share of damage items, share of critical strike items] for each of BUILDS]} */
+async function loadSplit(champion, version) {
+  const [raw, {items}] = await Promise.all([getJson(`${UGG}/builds/${patchFile(version)}/ranked_solo_5x5/${champion.key}/1.5.0.json`), gameData(version)]);
+  return parse(() => {
+    const out = {};
+    for (const [rank, roles] of usedRanks(raw[WORLD])) for (const [role, r] of Object.entries(roles)) {
+      const sums = BUILDS.map(() => [0, 0, 0, 0]);
+      for (const [ids, , games] of r[3] ?? []) {
+        const bought = ids.map(id => items[id]).filter(i => i && !has(i, "Boots")), leans = bought.map(leanOf).filter(l => l !== null);
+        if (!(games > 0) || !leans.length) continue;
+        const lean = leans.reduce((a, b) => a + b) / leans.length, s = sums[lean > .7 ? 0 : lean < .3 ? 1 : 2];
+        s[0] += games; s[1] += lean * games; s[2] += leans.length / bought.length * games; s[3] += bought.filter(i => has(i, "CriticalStrike")).length / bought.length * games;
+      }
+      if (sums.some(s => s[0])) out[rank + "/" + role] = sums.map(([n, ...rest]) => [n, ...rest.map(v => n ? +(v / n).toFixed(3) : 0)]);
+    }
+    return Object.keys(out).length ? out : null;
+  });
+}
+// The items u.gg lists for a champion in a role, each with the games it was bought in.
+function listed(p, rank, data) {
+  const at = code => p.ranks?.[code]?.[p.role.code]?.[0], enough = e => e?.[6]?.[1] >= 200;
+  const entry = enough(at(rank.code)) ? at(rank.code) : at("8") ?? Object.values(p.ranks?.["8"] ?? {}).map(r => r[0]).sort((a, b) => b[6][1] - a[6][1])[0];
+  const games = new Map();
+  for (const id of entry?.[3]?.[2] ?? []) games.set(+id, entry[3][0]);
+  for (const [id, , n] of (entry?.[5] ?? []).slice(0, 3).flat()) games.set(+id, Math.max(games.get(+id) ?? 0, n));
+  return [...games].map(([id, n]) => ({item:data.items[id], games:n})).filter(({item}) => item && !has(item, "Boots"));
+}
+// True for a champion whose list holds both kinds of damage, so that the full item sets are worth the download.
+const flexible = (p, rank, data) => { const leans = listed(p, rank, data).map(l => leanOf(l.item)); return leans.includes(.5) || leans.includes(0) && leans.includes(1); };
 
 // What one champion brings to a fight, judged by what its players usually buy.
 function profile(p, rank, team, data) {
-  const at = code => p.ranks?.[code]?.[p.role.code]?.[0], enough = e => e?.[6]?.[1] >= 200;
-  const entry = enough(at(rank.code)) ? at(rank.code) : at("8") ?? Object.values(p.ranks?.["8"] ?? {}).map(r => r[0]).sort((a, b) => b[6][1] - a[6][1])[0];
-  const items = [...new Set([...(entry?.[3]?.[2] ?? []), ...(entry?.[5] ?? []).slice(0, 3).flat().map(o => o[0])])].map(id => data.items[id]).filter(i => i && !has(i, "Boots"));
-  const count = f => items.filter(f).length, kit = team.kits[p.champion.key] ?? {cc:0, heal:0, magic:1, physical:1}, magicItems = count(i => has(i, "SpellDamage")), adItems = count(i => has(i, "Damage", "CriticalStrike") && !has(i, "SpellDamage"));
-  const byItems = magicItems + adItems >= 3, sum = kit.magic + kit.physical;
+  const list = listed(p, rank, data), items = list.map(l => l.item), count = f => items.filter(f).length;
+  const kit = team.kits[p.champion.key] ?? {cc:0, heal:0, magic:1, physical:1}, sum = kit.magic + kit.physical, own = sum ? kit.magic / sum : .5;
   const usual = team.lanes?.[p.champion.key], damage = usual?.[p.role.file]?.[1] ?? Object.values(usual ?? {})[0]?.[1] ?? 15000;
-  return {name:p.champion.name, damage, magic:byItems ? magicItems / (magicItems + adItems) : sum ? kit.magic / sum : .5, cc:kit.cc,
+  // damage follows the items, and the abilities and basic attacks for the rest (an estimate)
+  const mix = (lean, share) => { const w = .7 * Math.min(1, share * 1.5); return lean * w + own * (1 - w); };
+  const total = s => s?.reduce((n, x) => n + x[0], 0) ?? 0, here = p.split?.[rank.code + "/" + p.role.code], split = total(here) >= 300 ? here : p.split?.["8/" + p.role.code], games = total(split);
+  let way, other = null, ways = null;
+  if (games >= 100) {      // build against the likeliest way to play it, not against an average that nobody plays
+    ways = split.map(([n, lean, share, crit], i) => ({kind:i, part:n / games, magic:mix(lean, share), crit})).sort((a, b) => b.part - a.part);
+    [way] = ways;
+    other = ways.slice(1).find(w => w.part >= .2 && Math.abs(w.magic - way.magic) >= .25) ?? null;
+  } else {
+    const weigh = list.reduce((n, l) => n + l.games, 0) || 1, dealt = list.filter(l => leanOf(l.item) !== null), n = dealt.reduce((s, l) => s + l.games, 0);
+    way = {magic:mix(n ? dealt.reduce((s, l) => s + leanOf(l.item) * l.games, 0) / n : .5, n / weigh), crit:list.reduce((s, l) => s + (has(l.item, "CriticalStrike") ? l.games : 0), 0) / weigh};
+  }
+  return {key:p.champion.key, name:p.champion.name, role:p.role, damage, magic:way.magic, crit:way.crit, ways, other, cc:kit.cc,
     heal:kit.heal + (count(i => has(i, "LifeSteal", "SpellVamp")) >= 3 ? 1 : 0),
     tank:items.length > 0 && count(i => has(i, "Armor", "SpellBlock", "Health") && !has(i, "Damage", "SpellDamage", "CriticalStrike")) >= items.length * .5 && damage > 9000,
-    attacks:count(i => has(i, "CriticalStrike", "AttackSpeed")) >= Math.max(2, items.length * .4)};
+    attacks:way.magic < .6 && count(i => has(i, "CriticalStrike", "AttackSpeed")) >= Math.max(2, items.length * .4)};
 }
 const names = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list.at(-1);
-
 const share = v => v > .95 ? "Nearly all" : "About " + percent(v, 0);
+const magicPart = foes => foes.reduce((s, f) => s + f.damage * f.magic, 0) / foes.reduce((s, f) => s + f.damage, 0);
 
 function teamPlan(b, build, rank, role) {
-  const {team, data, champion} = build, item = id => data.items[id];
+  const {team, data} = build;
   if (!team || team.enemy.length < 3 || !b.core) return null;
-  const foes = team.enemy.map(p => profile(p, rank, team, data)), total = foes.reduce((s, f) => s + f.damage, 0), magic = foes.reduce((s, f) => s + f.damage * f.magic, 0) / total, physical = 1 - magic;
+  const foes = team.enemy.map(p => profile(p, rank, team, data)), plan = choose(b, build, rank, role, foes), name = id => data.items[id].name;
+  // enemies who are built two ways: what to buy when it is the other one
+  plan.swaps = foes.filter(f => f.other).map(f => {
+    const {part, kind, magic, crit} = f.other, alt = choose(b, build, rank, role, foes.map(x => x === f ? {...f, magic, crit, attacks:f.attacks || crit > .4} : x));
+    const buy = alt.path.filter(id => !plan.path.includes(id)), skip = plan.path.filter(id => !alt.path.includes(id));
+    if (alt.boots !== plan.boots) { buy.push(alt.boots); skip.push(plan.boots); }
+    return `If ${f.name} builds ${BUILDS[kind]} (${percent(part, 0)} of builds), ` + (buy.length ? `buy ${names(buy.map(name))} instead of ${names(skip.map(name))}.` : "this build stays the same.");
+  });
+  plan.vary = foes.filter(f => f.ways?.[0].part < .8).map(f => `How players build ${f.name} ${f.role.name.toLowerCase()}: ${names(f.ways.filter(w => w.part >= .05).map(w => `${percent(w.part, 0)} ${BUILDS[w.kind]}`))}.`);
+  // roles that were only guessed: a believable swap that would change the advice is worth a look
+  if (draft.guess) {
+    const played = (f, r) => (team.lanes?.[f.key]?.[r.file]?.[0] ?? 0) + 1; let best = {odds:.008};
+    foes.forEach((f, i) => foes.slice(i + 1).forEach(g => {
+      const odds = played(f, g.role) * played(g, f.role) / (played(f, f.role) * played(g, g.role));
+      if (odds < best.odds) return;
+      const moved = team.enemy.map(p => p.champion.key === f.key ? profile({...p, role:g.role}, rank, team, data) : p.champion.key === g.key ? profile({...p, role:f.role}, rank, team, data) : foes.find(x => x.key === p.champion.key)), magic = magicPart(moved);
+      if (Math.abs(magic - plan.magic) >= .1) best = {odds, text:`Worth checking: if ${f.name} is ${g.role.name.toLowerCase()} and ${g.name} is ${f.role.name.toLowerCase()}, about ${percent(magic, 0)} of their damage is magic, not ${percent(plan.magic, 0)}. Tap both above to swap them.`};
+    }));
+    plan.check = best.text;
+  }
+  plan.foes = foes;
+  return plan;
+}
+
+function choose(b, build, rank, role, foes) {
+  const {team, data, champion} = build, item = id => data.items[id];
+  const total = foes.reduce((s, f) => s + f.damage, 0), magic = magicPart(foes), physical = 1 - magic;
   const mainly = type => foes.map(f => [f.name, f.damage * (type === "magic" ? f.magic : 1 - f.magic)]).sort((a, c) => c[1] - a[1]).filter(([, d], i, all) => i < 3 && d > all[0][1] * .45).map(f => f[0]);
   const lockers = foes.filter(f => f.cc >= 2).sort((a, c) => c.cc - a.cc), control = foes.reduce((s, f) => s + f.cc, 0) * 5 / foes.length;
   const healers = foes.filter(f => f.heal >= 2).sort((a, c) => c.heal - a.heal), healing = healers.reduce((s, f) => s + f.heal - 1, 0), tanks = foes.filter(f => f.tank), attackers = foes.filter(f => f.attacks);
@@ -1668,7 +1780,8 @@ function teamPlan(b, build, rank, role) {
   for (const [ids, , n] of sets.sets) for (const id of ids) inSets.set(id, (inSets.get(id) ?? 0) + n);
   inSets.forEach((n, id) => { if (n >= Math.max(30, worn * .002)) bought(id, n); });
   const pool = [...games.keys()].filter(id => item(id)?.gold.total >= 2000 && !has(item(id), "Boots") && !core.includes(id)), fits = (id, chosen) => !chosen.some(c => clash(item(c), item(id)));
-  // purely defensive items against a kind of damage this team hardly deals
+  // items that only defend, and those that defend against a kind of damage this team hardly deals
+  const shield = id => has(item(id), "Armor", "SpellBlock", "MagicResist") && !has(item(id), "Damage", "SpellDamage", "CriticalStrike");
   const wasted = id => { const i = item(id), a = has(i, "Armor"), m = has(i, "SpellBlock", "MagicResist"); return !has(i, "Damage", "SpellDamage") && (m && !a && magic < .25 || a && !m && physical < .25); };
   const fill = (start, careful) => {
     const path = [...start], all = [...b.later.flat().map(o => o.id), ...pool], order = careful ? [...all.filter(id => !wasted(id)), ...all.filter(wasted)] : all;
@@ -1688,27 +1801,78 @@ function teamPlan(b, build, rank, role) {
       if (part) reasons.push({id:+part[0], text:`${why.wounds} Players of ${champion.name} rarely finish an item for this, so consider only this cheap part.`, extra:true});
     }
   }
-  const path = fill([...core, ...picks], true), dropped = usual.filter(id => wasted(id) && !path.includes(id)), instead = path.filter(id => !usual.includes(id) && !picks.includes(id));
-  if (dropped.length && instead.length) reasons.push({id:instead[0], text:`Takes the place of ${names(dropped.map(id => item(id).name))}, because this team deals almost no ${magic < .25 ? "magic" : "physical"} damage.`, changed:true});
+  const sturdy = usual.filter(shield).length >= 3, path = fill([...core, ...picks], !sturdy);
+
+  /* A champion who lives by armor and magic resist: the later defensive items are weighed together, not one at a time.
+     Each step takes the item that lets the champion survive the most of this team's damage, given what is already bought. */
+  const self = team.kits[champion.key]?.base ?? [2000, 90, 55], crits = foes.reduce((s, f) => s + f.damage * (1 - f.magic) * f.crit, 0) / total;
+  const survives = ids => {
+    let [health, armor, resist] = self, critical = 1;
+    for (const id of ids) { const d = defense(item(id)); health += d.health; armor += d.armor + d.later.armor; resist += d.resist + d.later.resist; if (d.crit) critical = 1 - .3 * crits; }
+    return Math.log(health / (physical * critical * 100 / (100 + armor) + magic * 100 / (100 + resist)));
+  };
+  if (sturdy) {
+    const open = path.filter(id => !core.includes(id) && !picks.includes(id) && shield(id)), kept = path.filter(id => !open.includes(id)), chosen = [];
+    // how much popularity counts; a support's items also help the team, which this does not see, so there it counts for more
+    const habit = role.file === "supp" ? .12 : .04;
+    while (chosen.length < open.length) {
+      const now = [...kept, ...chosen, boots].filter(Boolean), before = survives(now);
+      const worth = id => survives([...now, id]) - before + habit * Math.log(games.get(id)) + (usual.includes(id) ? .03 : 0) - (wasted(id) ? .2 : 0);
+      const next = pool.filter(id => shield(id) && !now.includes(id) && fits(id, now)).map(id => [id, worth(id)]).sort((x, y) => y[1] - x[1])[0]?.[0];
+      if (!next) break;
+      chosen.push(next);
+    }
+    if (chosen.length === open.length && chosen.some(id => !open.includes(id))) {
+      const gone = open.filter(id => !chosen.includes(id));
+      let k = 0, n = 0;
+      path.forEach((id, i) => { if (open.includes(id)) path[i] = chosen[k++]; });
+      for (const id of chosen) if (!open.includes(id)) {
+        const d = defense(item(id)), adds = [d.armor && d.armor + " armor", d.resist && d.resist + " magic resist"].filter(Boolean).join(" and ");
+        reasons.push({id, text:`${adds ? adds + ", in" : "In"} place of ${item(gone[n++]).name}. ${d.resist > d.armor ? why.resist : why.armor}`, changed:!usual.includes(id)});
+      }
+    }
+  } else {
+    const dropped = usual.filter(id => wasted(id) && !path.includes(id)), instead = path.filter(id => !usual.includes(id) && !picks.includes(id));
+    if (dropped.length && instead.length) reasons.push({id:instead[0], text:`Takes the place of ${names(dropped.map(id => item(id).name))}, because this team deals almost no ${magic < .25 ? "magic" : "physical"} damage.`, changed:true});
+  }
   for (const r of reasons) if (picks.includes(r.id)) r.changed = !usual.slice(0, core.length + picks.length).includes(r.id);
+  const worth = [...path, boots].filter(Boolean).map(id => defense(item(id))), armor = worth.reduce((s, d) => s + d.armor, 0), resist = worth.reduce((s, d) => s + d.resist, 0);
   const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
-  const warning = friends.length < 4 ? "" : ourMagic < .12 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
-  return {boots, path, core:core.length, reasons, magic, physical, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
+  const warning = friends.length < 4 ? "" : ourMagic < .15 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
+  return {boots, path, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
 }
-function planCard(plan, build, item) {
+
+// After two enemies trade roles: how that changed their damage. Compares with the last teams that were shown.
+let lastTeam = null;
+function roleChange(plan, rank, version) {
+  const id = [rank.code, version, ...plan.foes.map(f => f.key).sort()].join(), where = plan.foes.map(f => f.key + f.role.file).sort().join(), old = lastTeam;
+  let text = old?.id === id && old.where === where ? old.text : "";
+  if (old?.id === id && old.where !== where && Math.abs(plan.magic - old.magic) >= .05) {
+    const shift = f => f.damage * f.magic - (old.foes.find(o => o.key === f.key) ?? f).damage * (old.foes.find(o => o.key === f.key) ?? f).magic, most = [...plan.foes].sort((a, b) => Math.abs(shift(b)) - Math.abs(shift(a)))[0];
+    text = `The role change moved their magic damage from ${percent(old.magic, 0)} to ${percent(plan.magic, 0)}, mostly because of how ${most.name} is played ${most.role.name.toLowerCase()}.`;
+  }
+  lastTeam = {id, where, magic:plan.magic, foes:plan.foes, text};
+  return text;
+}
+function planCard(plan, build, item, moved) {
   const changed = new Map(plan.reasons.filter(r => r.changed).map(r => [r.id, r])), chips = [], n = list => names(list.map(f => f.name));
   if (plan.tanks.length > 1) chips.push(["Durable", n(plan.tanks)]);
   if (plan.lockers.length) chips.push(["Heavy crowd control", n(plan.lockers.slice(0, 4))]);
   if (plan.healers.length) chips.push(["Strong healing", n(plan.healers)]);
-  const bar = make("div", {className:"split"}); bar.style.setProperty("--p", percent(plan.physical, 1)); bar.setAttribute("aria-hidden", "true");
+  const split = (part, className = "") => { const bar = make("div", {className:"split" + className}); bar.style.setProperty("--p", percent(part, 1)); bar.setAttribute("aria-hidden", "true"); return bar; };
   const show = id => { const [name, icon] = item(id); return make("div", {className:"item" + (changed.has(id) ? " changed" : "")}, picture(icon), name, changed.has(id) ? make("small", {textContent:"For this team"}) : null); };
-  const order = [plan.path[0], plan.boots, ...plan.path.slice(1)].filter(Boolean);
-  return card("Build for this enemy team", `${changed.size ? plural(changed.size, "change") + " from the usual build" : "The usual build already suits this team"}.${plan.missing ? ` ${plural(plan.missing, "enemy").replace("enemys", "enemies")} still unknown.` : ""}`,
+  const order = [plan.path[0], plan.boots, ...plan.path.slice(1)].filter(Boolean), guard = plan.armor + plan.resist, part = plan.armor / (guard || 1), off = plan.sturdy ? part - plan.physical : 0;
+  const verdict = changed.size ? plural(changed.size, "change") + " from the usual build." : Math.abs(off) > .3 ? `This is the usual build. It is heavy on ${off > 0 ? "armor" : "magic resist"} for this team, but ${build.champion.name} players rarely buy anything else.`
+    : plan.sturdy ? "The usual build already suits this team." : "Nothing about this team calls for changing the usual build.";
+  return card("Build for this enemy team", `${verdict}${plan.missing ? ` ${plural(plan.missing, "enemy").replace("enemys", "enemies")} still unknown.` : ""}`,
     make("div", {className:"items path"}, ...order.map(show)),
     plan.reasons.length ? make("ul", {className:"reasons"}, ...plan.reasons.map(r => make("li", {}, picture(item(r.id)[1]), make("span", {}, make("b", {textContent:item(r.id)[0]}), " ", r.text)))) : null,
-    make("div", {className:"enemy-team"}, make("div", {}, make("p", {}, `Enemy damage: about ${percent(plan.physical, 0)} physical, ${percent(plan.magic, 0)} magic`), bar), ...chips.map(([k, v]) => make("p", {}, make("b", {textContent:k + ": "}), v))),
+    make("div", {className:"enemy-team"}, make("div", {}, make("p", {}, `Enemy damage: about ${percent(plan.physical, 0)} physical, ${percent(plan.magic, 0)} magic`), split(plan.physical)),
+      plan.sturdy ? make("div", {}, make("p", {}, `This build: ${plan.armor} armor, ${plan.resist} magic resist`), split(part)) : null,
+      ...[moved, plan.check, ...plan.vary, ...plan.swaps].filter(Boolean).map(t => make("p", {className:"note", textContent:t})),
+      ...chips.map(([k, v]) => make("p", {}, make("b", {textContent:k + ": "}), v))),
     plan.warning ? make("p", {className:"fact", textContent:plan.warning}) : null,
-    make("p", {className:"small", textContent:"The items come from real games. Fitting them to this team is a judgment, not a measured win rate."}));
+    make("p", {className:"small", textContent:"The items come from real games. Fitting them to this team is a judgment, not a measured win rate, and the damage split is an estimate."}));
 }
 
 // ------------------------------------------------------------ glass
@@ -1716,12 +1880,14 @@ function planCard(plan, build, item) {
    run an SVG filter on a backdrop; everywhere else the blurred glass from the stylesheet stays. */
 if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency:reduce)").matches && !phone.matches && matchMedia("(pointer:fine)").matches) {
   let count = 0;
-  const bend = el => {
+  const shapes = new Map(), bend = el => {
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), size = w + "x" + h;
     if (!w || !h || el.dataset.lens === size) return;
     el.dataset.lens = size;
     const rim = Math.min(26, h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 0, h / 2, w / 2), k = .5;
-    const cw = Math.ceil(w * k), ch = Math.ceil(h * k), canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d"), map = c.createImageData(cw, ch), d = map.data;
+    const cw = Math.ceil(w * k), ch = Math.ceil(h * k), shape = size + "/" + r; let image = shapes.get(shape);
+    if (!image) {
+    const canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d"), map = c.createImageData(cw, ch), d = map.data;
     for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i += 4) {
       const px = (x + .5) / k - w / 2, py = (y + .5) / k - h / 2, qx = Math.abs(px) - w / 2 + r, qy = Math.abs(py) - h / 2 + r;
       const ox = Math.max(qx, 0), oy = Math.max(qy, 0), corner = Math.hypot(ox, oy), depth = r - corner - Math.min(Math.max(qx, qy), 0);
@@ -1732,10 +1898,13 @@ if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchM
       d[i] = 127.500 - 127 * nx * s; d[i + 1] = 127.500 - 127 * ny * s; d[i + 2] = 128; d[i + 3] = 255;
     }
     c.putImageData(map, 0, 0);
+    if (shapes.size > 60) shapes.clear();
+    shapes.set(shape, image = canvas.toDataURL());
+    }
     const id = el.dataset.lensId ??= "lens" + count++;
     document.getElementById(id)?.remove();
     $("lenses").insertAdjacentHTML("beforeend", `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feImage href="${canvas.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feImage href="${image}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
       <feDisplacementMap in="b" in2="m" scale="90" xChannelSelector="R" yChannelSelector="G"/></filter>`);
     el.style.backdropFilter = `url(#${id}) saturate(170%)`;
   };
