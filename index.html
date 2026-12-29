@@ -157,6 +157,11 @@ th { font-weight:400; }
 .option img { width:40px; height:40px; border-radius:13px; flex:none; background:var(--well); box-shadow:0 0 0 1px rgba(255,255,255,.2); }
 .option small { display:block; color:var(--muted); font-size:12.500px; }
 .priority { display:flex; align-items:center; gap:9px; margin-bottom:14px; } .priority span { color:var(--muted); }
+.evolve { margin:0 0 16px; } .evolve .priority { flex-wrap:wrap; margin-bottom:5px; } .evolve p { color:var(--muted); font-size:13px; max-width:75ch; }
+.forms { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 8px; }
+.form { padding:12px 14px; border-radius:16px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); }
+.form b { display:flex; align-items:center; gap:8px; font-weight:650; margin-bottom:3px; } .form b::before { content:""; width:11px; height:11px; border-radius:50%; background:var(--side); flex:none; }
+.evolve .form p { font-size:13.500px; color:var(--ink); }
 .keycap { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:10px; font-weight:700; background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.12)); box-shadow:inset 0 1px 1px rgba(255,255,255,.6); }
 .skills { overflow-x:auto; scrollbar-width:thin; } .skills table { border-spacing:4px; }
 .skills th { text-align:left; padding-right:12px; white-space:nowrap; min-width:200px; } .skills th div { display:flex; align-items:center; gap:10px; }
@@ -215,6 +220,7 @@ th { font-weight:400; }
   .versus { padding:14px 16px; gap:14px; align-items:flex-start; } .versus .faces { flex:none; } .versus .faces img { width:46px; height:46px; border-radius:15px; }
   .card { padding:16px; } .pair { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .pair .items { gap:8px; } .pair .item { width:auto; flex:1 1 56px; } .later { grid-template-columns:1fr; gap:14px; }
   .slot { gap:12px; } .slot div, .key div { min-width:0; width:172px; }
+  .forms { grid-template-columns:1fr; }
   .skills, .skills table, .skills tbody { display:block; } .skills tr { display:flex; flex-wrap:wrap; gap:6px; padding:12px 0; border-top:1px solid var(--hair); }
   .skills th { flex:1 0 100%; min-width:0; padding:0 0 3px; } .skills td { display:none; } .skills td.on { display:grid; place-items:center; width:38px; height:34px; }
 
@@ -931,10 +937,19 @@ $("refresh").onclick = () => showRanking(true);
      [region][rank][role] = [ [runes, spells, starting items, core items, skills, later items, total, _, shards, ...], time ]
      runes [games, wins, main tree, second tree, [6 runes]]   skills [games, wins, [key per level], max order]
      others [games, wins, [ids]]   later items: 4th, 5th, 6th = [ [item, wins, games], ... ]   total [wins, games]
+     the tenth entry, for the three champions in EVOLVES: [games, wins, "QWER"], the most common evolution order. Its win
+     rate is left out on purpose: it only counts games that lasted long enough to evolve, which are mostly won ones.
    Two things differ in a matchup file: total counts the OPPONENT's wins, and the later items are
-   the champion's general ones, because u.gg does not split those by opponent. */
+   the champion's general ones, because u.gg does not split those by opponent. The evolution order is general too. */
 const SHARDS = {5001:["Scaling health","HealthScaling"], 5002:["Armor","Armor"], 5005:["Attack speed","AttackSpeed"], 5007:["Ability haste","CDRScaling"],
   5008:["Adaptive force","AdaptiveForce"], 5010:["Move speed","MovementSpeed"], 5011:["Health","HealthPlus"], 5013:["Tenacity","Tenacity"]};
+// Champions whose abilities evolve in an order. "note" gets the ability that u.gg lists last.
+const EVOLVES = {
+  121:{verb:"Evolve", note:last => `Kha'Zix evolves one ability each time he ranks up R. A fourth evolution (${last}) only comes from winning the hunt against Rengar.`},
+  112:{verb:"Upgrade", note:() => "Viktor pays 100 Hex Fragments for each upgrade. R comes last, because it stays locked until the other three are done."},
+  145:{verb:"Upgrade", note:() => "Kai'Sa's upgrades come from the stats on her items, so the order follows what you build."}};
+const LEAST_EVOLVED = 100;     // games; orders seen less often than this are noise
+const KAYN = 141;
 const buildCache = new Map(), assetCache = new Map();
 let shownBuild = null, buildNumber = 0;
 
@@ -962,7 +977,7 @@ function readBuild(stats, rank, role, enemy) {
     const part = p => p?.[0] > 0 && p[2]?.length ? {games:p[0], wins:p[1], ids:p[2]} : null;
     return {time:entry[1], games, rate:enemy ? 1 - wins / games : wins / games,
       runes:runes?.[0] > 0 && runes[4]?.length ? {games:runes[0], wins:runes[1], main:runes[2], second:runes[3], ids:new Set(runes[4].map(Number))} : null,
-      spells:part(spells), start:part(start), core:part(core), shards:part(shards), skills:part(skills), order:skills?.[3] ?? "",
+      spells:part(spells), start:part(start), core:part(core), shards:part(shards), skills:part(skills), order:skills?.[3] ?? "", evolve:entry[0][9],
       later:[0, 1, 2].map(i => (later?.[i] ?? []).filter(o => o[2] > 0).map(([id, wins, games]) => ({id, wins, games})))};
   });
 }
@@ -1006,13 +1021,32 @@ function itemCard(title, part, nameAndIcon) {
     return make("div", {className:"item"}, picture(icon), name + (n > 1 ? " \u00d7" + n : ""));
   })));
 }
-function skillCard(b, spells) {
+// The evolution order, or null for champions without one and for orders that rest on too few games.
+function evolveRow(b, champion, enemy, role) {
+  const rule = EVOLVES[champion.key], [games, , path] = b.evolve ?? [];
+  if (!rule || !(games >= LEAST_EVOLVED) || !/^(?!.*(.).*\1)[QWER]{4}$/.test(path)) return null;
+  // R is not a choice for Viktor (always last) or Kai'Sa (it has no upgrade)
+  const keys = (champion.key === 121 ? [...path] : [...path].filter(k => k !== "R")).slice(0, 3);
+  return make("div", {className:"evolve"}, make("div", {className:"priority"}, make("span", {textContent:rule.verb + ":"}), ...keycaps(keys)),
+    make("p", {textContent:rule.note(path[3]) + (enemy ? ` From all of ${champion.name}'s ${role.name} games, not just this matchup.` : "")}));
+}
+function kaynRow() {
+  const form = (name, side, text) => { const f = make("div", {className:"form"}, make("b", {textContent:name}), make("p", {textContent:text})); f.style.setProperty("--side", side); return f; };
+  return make("div", {className:"evolve"}, make("h3", {textContent:"Choosing a form"}),
+    make("div", {className:"forms"},
+      form("Rhaast (red)", "var(--red)", "Best into melee champions and long fights with several enemies. Heals as he deals damage and knocks enemies up."),
+      form("Shadow Assassin (blue)", "var(--blue)", "Best into ranged, fragile champions. Bursts down one target at a time and moves quickly through walls.")),
+    make("p", {textContent:"Hitting melee champions fills the bar toward Rhaast, and hitting ranged ones toward Shadow Assassin. The one you fill more unlocks first and the other a few minutes later. You transform once, for the rest of the game."}));
+}
+const keycaps = keys => keys.flatMap((k, i) => [i ? make("span", {textContent:"then"}) : null, make("span", {className:"keycap", textContent:k, style:"color:inherit"})]);
+function skillCard(b, spells, champion, enemy, role) {
   if (!b.skills) return none("Skill order");
-  const order = [...b.order].flatMap((k, i) => [i ? make("span", {textContent:"then"}) : null, make("span", {className:"keycap", textContent:k, style:"color:inherit"})]);
+  const order = keycaps([...b.order]);
   const rows = ["Q", "W", "E", "R"].map((key, i) => make("tr", {className:key === "R" ? "ult" : ""},
     make("th", {scope:"row"}, make("div", {}, picture(`${DDRAGON}/cdn/${shownBuild.stats.version}/img/spell/${spells[i].image.full}`), make("b", {textContent:key}), spells[i].name)),
     ...b.skills.ids.map((k, level) => make("td", {className:k === key ? "on" : "", textContent:k === key ? level + 1 : ""}))));
   return card("Skill order", fact(b.skills), order.length ? make("div", {className:"priority"}, make("span", {textContent:"Max first:"}), ...order) : null,
+    champion.key === KAYN ? kaynRow() : evolveRow(b, champion, enemy, role),
     make("div", {className:"skills"}, make("table", {}, make("tbody", {}, ...rows))));
 }
 
@@ -1038,7 +1072,7 @@ function drawBuild() {
       ...(options.length ? options.map(o => { const [name, icon] = item(o.id);
         return make("div", {className:"option"}, picture(icon), make("div", {}, name, make("small", {textContent:`${percent(o.wins / o.games, 1)} win, ${whole(o.games)} games`}))); })
         : [make("p", {className:"fact", textContent:"No data."})])))));
-  const skills = skillCard(b, spells); skills.style.gridColumn = "1 / -1";
+  const skills = skillCard(b, spells, champion, enemy, role); skills.style.gridColumn = "1 / -1";
   $("d-cards").replaceChildren(runeCard(b, data),
     make("div", {className:"stack"}, make("div", {className:"pair"}, itemCard("Summoner spells", b.spells, spell), itemCard("Starting items", b.start, item)),
       itemCard("Core items", b.core, item), later), skills);
