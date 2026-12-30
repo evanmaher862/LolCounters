@@ -31,6 +31,9 @@ h1, h2, h3, p { margin:0; }
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { :root { --tint:rgba(14,24,46,.94); } }
+[data-glass] :is(.results, .card, .versus, .draft) { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+[data-glass="1"] :is(.results, .card, .versus, .draft) { background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 45%,rgba(255,255,255,.05)),linear-gradient(var(--tint),var(--tint)),var(--frost) 0 0 / 100vw 100vh no-repeat fixed; }
+[data-glass="2"] :is(.results, .card, .versus, .draft) { --tint:rgba(9,17,36,.7); }
 @media (prefers-reduced-transparency:reduce) { :root { --tint:rgba(14,24,46,.96); } }
 
 /* ---- frame ---- */
@@ -439,7 +442,12 @@ addEventListener("unhandledrejection", e => note("script error", String(e.reason
 
 // ------------------------------------------------------------ loading
 class NotFound extends Error {}
-async function getJson(url) {
+const underway = new Map();
+function getJson(url) {
+  if (!underway.has(url)) underway.set(url, download(url).finally(() => underway.delete(url)));
+  return underway.get(url);
+}
+async function download(url) {
   const host = new URL(url).host, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000), began = performance.now();
   try {
     let response, text;
@@ -1143,11 +1151,12 @@ function drawBuild() {
         : [make("p", {className:"fact", textContent:"No data."})])))));
   const skills = skillCard(b, spells, champion, enemy, role); skills.style.gridColumn = "1 / -1";
   const plan = teamPlan(b, shownBuild, rank, role), advice = plan ? planCard(plan, shownBuild, item, roleChange(plan, rank, v)) : null;
-  if (advice) advice.classList.add("team-build");
-  $("d-cards").replaceChildren(...(advice ? [advice] : []), runeCard(b, data),
+  if (advice) { advice.classList.add("team-build"); advice.querySelector(".how").open = !!$("d-cards").querySelector(".how")?.open; }
+  $("d-cards").replaceChildren(...(advice ? [advice] : shownBuild.teamLoading ? [card("Build for this enemy team", "Fitting the build to the enemy team\u2026")] : []), runeCard(b, data),
     make("div", {className:"stack"}, make("div", {className:"pair"}, itemCard("Summoner spells", b.spells, spell), itemCard("Starting items", b.start, item)),
       itemCard("Core items", b.core, item), later), skills);
-  if (b.games < 300) say("builds", `Small sample: only ${plural(b.games, "game")}, so treat this build as a rough guide. Try All Ranks${enemy ? " or clear the lane opponent" : ""}.`, true);
+  if (shownBuild.teamLoading) say("builds", "Fitting the build to the enemy team\u2026");
+  else if (b.games < 300) say("builds", `Small sample: only ${plural(b.games, "game")}, so treat this build as a rough guide. Try All Ranks${enemy ? " or clear the lane opponent" : ""}.`, true);
   else if (shownBuild.teamProblem) say("builds", "The enemy team's details did not load, so this is the usual build. Press Get build to try again.", true);
   else if (shownBuild.waiting) say("builds", "Add at least three enemies to fit the build to their team.");
   else say("builds", "Builds recommended by u.gg. Icons from Riot Data Dragon. Not endorsed by Riot Games.");
@@ -1170,21 +1179,41 @@ async function getBuild() {
   say("builds", `Loading the build for ${champion.name}${enemy ? " against " + enemy.name : ""}\u2026`);
   try {
     const general = {id:"build/" + champion.key + "_", load:v => loadBuild(champion, null, v), expand:ranks => ({ranks})};
-    let stats = await firstPatchWithData($("d-patch"), buildCache, "build/" + champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v), ranks => ({ranks}));
+    // most often the first patch has numbers, so what only depends on the patch is asked for right away
+    const likely = $("d-patch").value || patches[0], known = Object.keys(draft.enemy).length, withTeam = draft.on && known >= 3;
+    const teamOf = v => { const t = loadTeam(champion, v, rankOf("d")); t.catch(() => {}); return t; };
+    let teamLoad = withTeam ? teamOf(likely) : null;
+    for (const early of [gameData(likely), abilities(champion, likely)]) early.catch(() => {});
     // with teams filled in, an unusual lane still gets advice, from the champion's general build
-    const wide = draft.on ? enemy ? await firstPatchWithData($("d-patch"), buildCache, general.id, general.load, general.expand) : stats : null;
+    const wideLoad = draft.on && enemy ? firstPatchWithData($("d-patch"), buildCache, general.id, general.load, general.expand) : null;
+    wideLoad?.catch(() => {});
+    let stats = await firstPatchWithData($("d-patch"), buildCache, "build/" + champion.key + "_" + (enemy?.key ?? ""), v => loadBuild(champion, enemy, v), ranks => ({ranks}));
+    const wide = draft.on ? enemy ? await wideLoad : stats : null;
     if (!stats && wide) stats = wide.version ? {ranks:{}, version:wide.version} : null;
     if (mine !== buildNumber) return;
     if (!stats) return say("builds", `u.gg has no build data for ${champion.name}${enemy ? " against " + enemy.name : ""}`
       + ($("d-patch").value ? " on this patch. Pick another patch." : enemy ? ". They may never meet in lane." : " right now. Try again later."), true);
-    let teamProblem = false;
-    const known = Object.keys(draft.enemy).length, team = draft.on && known >= 3 ? loadTeam(champion, stats.version, rankOf("d")).catch(() => { teamProblem = true; return null; }) : null;
-    const [data, spells, loaded] = await Promise.all([gameData(stats.version), abilities(champion, stats.version), team]);
+    if (withTeam && stats.version !== likely) teamLoad = teamOf(stats.version);
+    const [data, spells] = await Promise.all([gameData(stats.version), abilities(champion, stats.version)]);
     if (mine !== buildNumber) return;
-    shownBuild = {champion, enemy, stats, data, spells, wide, team:loaded, teamProblem, waiting:draft.on && known < 3};
+    const now = {champion, enemy, stats, data, spells, wide, team:null, teamProblem:false, teamLoading:false, waiting:draft.on && known < 3};
+    const teamDone = teamLoad?.then(team => { now.team = team; }, () => { now.teamProblem = true; });
+    // the lane build shows without waiting for the team, unless the team is ready in the same moment anyway
+    if (teamDone) now.teamLoading = !await Promise.race([teamDone.then(() => true), new Promise(r => setTimeout(r, 60, false))]);
+    if (mine !== buildNumber) return;
+    if (!draft.on) Object.assign(now, {team:null, teamLoading:false, waiting:false});        // closed in the meantime
+    shownBuild = now;
     drawBuild();
     $("d-build").scrollTop = 0;
     if (activeTab === "builds") reveal("d-build");
+    if (now.teamLoading) {
+      await teamDone;
+      if (mine !== buildNumber || shownBuild !== now) return;
+      if (!now.teamLoading) now.team = null;          // the teams were removed while this loaded
+      else { now.teamLoading = false; drawBuild(); }
+    }
+    // the own team only matters for one remark, so it comes last
+    if (now.team) loadAllies(now.team, stats.version).then(() => { if (shownBuild === now && now.team && teamWarning(now.team, rankOf("d"), data)) drawBuild(); });
   } catch (e) { if (mine === buildNumber) say("builds", e.message, true); }
   finally { if (mine === buildNumber) $("generate").disabled = false; }
 }
@@ -1250,6 +1279,10 @@ function normal(print, cells) {
 }
 const ALL_CELLS = DISC.map((_, i) => i);
 let portraitLoad = null;
+// What every champion select needs, fetched while the window is being chosen or the picture is read.
+async function warmUp() {
+  if (await ensureChampions()) for (const early of [portraits(), rolesPlayed(), gameData(patches[0]), pull("kits2", patches[0], loadKits)]) early.catch(() => {});
+}
 function portraits() {
   return portraitLoad ??= (async () => {
     const queue = [...champions], found = [];
@@ -1541,6 +1574,7 @@ let readingNumber = 0;
 async function takePicture(file, shared = false) {      // a picture file, or the canvas of a shared window
   const mine = ++readingNumber, began = performance.now();
   lastRead = null;
+  warmUp();
   if (activeTab !== "builds") openTab("builds");
   say("builds", "Reading the screenshot\u2026");
   try {
@@ -1617,7 +1651,11 @@ $("d-capture").onclick = async () => {
   const button = $("d-capture");
   button.disabled = true;
   say("builds", "Choose the League of Legends client window in the box your browser opened\u2026");
-  try { await takePicture(await captureWindow(), true); }
+  try {
+    const shot = captureWindow();        // first of all: the browser only allows this right after a click
+    warmUp();
+    await takePicture(await shot, true);
+  }
   catch (e) {
     note("capture", e.name, e.message);
     say("builds", e.name === "NotAllowedError" ? "No window was shared. If League of Legends was not in the list, open the client, make sure it is not minimized, and press Capture champ select again."
@@ -1627,7 +1665,7 @@ $("d-capture").onclick = async () => {
 $("d-shot").onclick = () => $("d-file").click();
 $("d-file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) takePicture(f); };
 $("d-teams").onclick = async () => { if (await ensureChampions()) { openDraft(); reveal("draft"); } };
-$("draft-close").onclick = () => { closeDraft(); if (shownBuild) { shownBuild.team = null; drawBuild(); } };
+$("draft-close").onclick = () => { closeDraft(); if (shownBuild) { Object.assign(shownBuild, {team:null, teamLoading:false, teamProblem:false, waiting:false}); drawBuild(); } };
 $("draft-clear").onclick = () => { put(slot.side, slot.role, null); slot = null; draftChanged(); };
 $("draft-me").onclick = () => { draft.you = slot.role; slot = null; draftChanged(); };
 $("draft-edit").onsubmit = e => { e.preventDefault(); const c = resolve("builds", "d-slot", "Type or pick a champion for this spot."); if (c) fillSlot(c); };
@@ -1644,8 +1682,14 @@ $("d-roles").addEventListener("change", () => {
    items, each only for one that players of this champion really buy. What the enemy team asks for comes from data that
    keeps itself up to date: each champion's usual items and average damage (u.gg) and ability texts (Riot). */
 const plainCache = new Map();
-async function pull(id, version, load) {          // like firstPatchWithData, for one patch; null when there is no file
-  const key = id + "@" + version, kept = plainCache.get(key);
+const pulling = new Map();
+function pull(id, version, load) {          // like firstPatchWithData, for one patch; null when there is no file
+  const key = id + "@" + version;
+  if (!pulling.has(key)) pulling.set(key, pullOnce(key, version, load).finally(() => pulling.delete(key)));
+  return pulling.get(key);
+}
+async function pullOnce(key, version, load) {
+  const kept = plainCache.get(key);
   if (fresh(kept)) return kept.plain;
   const entry = await saved.get(key);
   if (fresh(entry)) { plainCache.set(key, entry); return entry.plain; }
@@ -1696,15 +1740,18 @@ async function loadKits(version) {
 async function loadTeam(champion, version, rank) {
   const people = side => Object.entries(draft[side]).filter(([, k]) => byKey.has(k) && k !== champion.key).map(([role, k]) => ({role:ROLES.find(r => r.file === role), champion:byKey.get(k)}));
   const team = {enemy:people("enemy"), ally:people("ally")};
-  const ranks = async p => { p.ranks = await pull("build/" + p.champion.key + "_", version, v => loadBuild(p.champion, null, v)); };
+  const data = gameData(version);
+  data.catch(() => {});
   [team.sets, team.kits, team.lanes] = await Promise.all([pull("sets/" + champion.key, version, v => loadSets(champion, v)), pull("kits2", version, loadKits), pull("lanes", version, lanesPlayed),
-    ...team.enemy.map(ranks), ...team.ally.map(p => ranks(p).catch(() => {}))]);
-  if (!team.kits) return null;
-  // the full item sets, only for enemies who are built in more than one way; without them the short list has to do
-  const data = await gameData(version);
-  await Promise.all(team.enemy.filter(p => flexible(p, rank, data) || flexible(p, RANKS[0], data)).map(async p => { p.split = await pull("split/" + p.champion.key, version, v => loadSplit(p.champion, v)).catch(() => null); }));
-  return team;
+    ...team.enemy.map(async p => {
+      p.ranks = await pull("build/" + p.champion.key + "_", version, v => loadBuild(p.champion, null, v));
+      // the full item sets, only for enemies who are built in more than one way; without them the short list has to do
+      const items = await data;
+      if (flexible(p, rank, items) || flexible(p, RANKS[0], items)) p.split = await pull("split/" + p.champion.key, version, v => loadSplit(p.champion, v)).catch(() => null);
+    })]);
+  return team.kits ? team : null;
 }
+const loadAllies = (team, version) => Promise.all(team.ally.map(async p => { p.ranks = await pull("build/" + p.champion.key + "_", version, v => loadBuild(p.champion, null, v)).catch(() => null); }));
 
 const has = (item, ...tags) => tags.some(t => item?.tags?.includes(t));
 const cutsHealing = item => /Wounds/.test(item?.description ?? "");
@@ -1812,6 +1859,12 @@ function teamPlan(b, build, rank, role) {
   }
   plan.foes = foes;
   return plan;
+}
+
+// A remark on the own team, once its four other players are loaded.
+function teamWarning(team, rank, data) {
+  const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
+  return friends.length < 4 ? "" : ourMagic < .15 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
 }
 
 // In how much longer a champion survives: 15% is a clear gain, and within 5% two items are about equal. Both are judgment calls.
@@ -1992,8 +2045,7 @@ function choose(b, build, rank, role, foes) {
   });
   for (const r of reasons) if (picks.includes(r.id)) r.changed = !usual.slice(0, core.length + picks.length).includes(r.id);
   const worth = [...path, boots].filter(Boolean).map(id => defense(item(id))), armor = worth.reduce((s, d) => s + d.armor, 0), resist = worth.reduce((s, d) => s + d.resist, 0);
-  const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
-  const warning = friends.length < 4 ? "" : ourMagic < .15 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
+  const warning = teamWarning(team, rank, data);
   // the order of the build, for the explanations as well
   const place = id => path.indexOf(id) < 0 ? id === boots ? .5 : 9 : path.indexOf(id); reasons.sort((x, y) => place(x.id) - place(y.id));
   return {boots, path, usual, lane, usualBoots, review, idle, stays, laneOf:b.against ? laner?.name ?? "" : "", laneGames:b.core.games, steps, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
@@ -2050,7 +2102,7 @@ function planCard(plan, build, item, moved) {
 const VERSION = "2026-12-29";
 function saveReport() {
   const role = roleOf("d"), rank = rankOf("d"), who = key => key ? nameOf(+key) : null, side = s => Object.fromEntries(ROLES.map(r => [r.name, who(draft[s][r.file])]));
-  const report = {page:{version:VERSION, saved:new Date().toISOString(), address:location.protocol === "file:" ? "opened as a file" : location.origin + location.pathname, browser:navigator.userAgent, window:[innerWidth, innerHeight, devicePixelRatio], patches},
+  const report = {page:{version:VERSION, saved:new Date().toISOString(), address:location.protocol === "file:" ? "opened as a file" : location.origin + location.pathname, browser:navigator.userAgent, window:[innerWidth, innerHeight, devicePixelRatio], glass:["live", "blurred once", "tint"][glassLevel], patches},
     form:{tab:activeTab, champion:$("d-champion").value, role:role.name, opponent:$("d-enemy").value, rank:rank.name, patch:$("d-patch").value || "Newest"},
     teams:draft.on ? {you:roleName(draft.you), ally:side("ally"), enemy:side("enemy"), rolesGuessed:draft.guess, marks:Object.fromEntries(Object.entries(draft.notes).map(([k, n]) => [who(k), n]))} : null,
     screenshot:lastRead};
@@ -2082,6 +2134,69 @@ function saveReport() {
 }
 $("d-report").onclick = saveReport;
 
+// ------------------------------------------------------------ lighter glass for slower computers
+/* The live glass is redrawn on every frame while scrolling. Where that turns out choppy, the panels that scroll change to
+   a picture of the background that is blurred once (level 1), and if that is still too much, to a plain tint (level 2).
+   The tabs, the form and the bottom line keep the live glass. The choice is kept for two weeks, then tried afresh. */
+const GLASS = "rift-helper-glass", page = document.documentElement, middle = list => [...list].sort((a, b) => a - b)[list.length >> 1];
+let glassLevel = 0, choppyScrolls = 0;
+// The frame length that half of the time was spent in. Quick frames during small pauses do not hide a stutter this way,
+// and one or two hiccups do not count as one.
+const typical = list => { const sorted = [...list].sort((a, b) => a - b), half = sorted.reduce((a, b) => a + b, 0) / 2; let sum = 0; return sorted.find(v => (sum += v) >= half) ?? 0; };
+// Slower than about 36 frames a second, and clearly slower than the same screen at rest: a screen or battery saver that is
+// limited to 30 frames is no reason to change anything.
+const isChoppy = (moving, still) => typical(moving) > Math.max(28, middle(still) * 1.7);
+async function frost() {
+  const w = innerWidth, h = innerHeight, k = 1 / 6, edge = 10, style = getComputedStyle(page), scene = document.querySelector(".rift").cloneNode(true);
+  scene.removeAttribute("class");
+  for (const [name, value] of [["xmlns", "http://www.w3.org/2000/svg"], ["width", w], ["height", h]]) scene.setAttribute(name, value);
+  const image = new Image();
+  image.src = "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(scene).replace(/var\((--[\w-]+)\)/g, (m, name) => style.getPropertyValue(name).trim()));
+  await image.decode();
+  const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)), wide = make("canvas", {width:cw + 2 * edge, height:ch + 2 * edge}), a = wide.getContext("2d");
+  a.fillStyle = style.getPropertyValue("--night"); a.fillRect(0, 0, wide.width, wide.height);
+  a.drawImage(image, 0, 0, w, h, 0, 0, wide.width, wide.height); a.drawImage(image, edge, edge, cw, ch);      // some color beyond the edges, for the blur
+  const small = make("canvas", {width:cw, height:ch}), b = small.getContext("2d");
+  if (!("filter" in b)) throw new Error("This browser cannot blur a picture.");
+  b.filter = `blur(${18 * k}px) saturate(170%)`; b.drawImage(wide, -edge, -edge);
+  page.style.setProperty("--frost", `url(${small.toDataURL()})`);
+}
+async function setGlass(level) {
+  if (level === 1) try { await frost(); } catch (e) { note("glass", String(e)); level = 2; }
+  glassLevel = level; choppyScrolls = 0;
+  if (level) page.dataset.glass = level; else delete page.dataset.glass;
+}
+{
+  const live = () => glassLevel < 2 && !phone.matches && !matchMedia("(prefers-reduced-transparency:reduce)").matches && (CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"));
+  const frames = n => new Promise(done => { const list = []; let last = 0; const step = t => { if (last) list.push(t - last); last = t; list.length < n ? requestAnimationFrame(step) : done(list); }; requestAnimationFrame(step); });
+  let watching = false, scrolled = 0;
+  async function watchScroll() {
+    watching = true;
+    const moving = [], began = glassLevel; let last = 0;
+    await new Promise(done => { const step = t => { if (last) moving.push(t - last); last = t; performance.now() - scrolled < 250 && moving.length < 90 ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); });
+    // long enough to judge, and not while a build is loading or the page is in the background
+    if (!document.hidden && !$("generate").disabled && moving.length >= 6 && (moving.length >= 20 || moving.reduce((a, b) => a + b) > 1200) && typical(moving) < 1000) {
+      for (let i = 0; i < 20 && performance.now() - scrolled < 300; i++) await new Promise(r => setTimeout(r, 100));
+      const still = await frames(10);
+      if (!document.hidden && began === glassLevel) {
+        choppyScrolls = isChoppy(moving, still) ? choppyScrolls + 1 : 0;
+        if (choppyScrolls >= 2) {          // twice in a row, so that one hiccup changes nothing
+          note("glass", "level " + (glassLevel + 1), Math.round(typical(moving)) + " ms a frame", Math.round(middle(still)) + " ms at rest");
+          await setGlass(glassLevel + 1);
+          try { localStorage.setItem(GLASS, JSON.stringify({level:glassLevel, at:Date.now()})); } catch (e) {}
+        }
+      }
+    }
+    watching = false;
+  }
+  document.addEventListener("scroll", () => { scrolled = performance.now(); if (!watching && live()) watchScroll().catch(() => { watching = false; }); }, {capture:true, passive:true});
+  let resizing = 0;
+  addEventListener("resize", () => { clearTimeout(resizing); if (glassLevel === 1) resizing = setTimeout(() => setGlass(1), 200); });
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(GLASS)); } catch (e) {}
+  if ((kept?.level === 1 || kept?.level === 2) && Date.now() - kept.at < 14 * 864e5 && kept.at <= Date.now()) setGlass(kept.level);
+}
+
 // ------------------------------------------------------------ glass
 /* Bends the backdrop near each panel's rim, like the edge of a thick lens. Only Chromium browsers can
    run an SVG filter on a backdrop; everywhere else the blurred glass from the stylesheet stays. */
@@ -2089,7 +2204,7 @@ if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchM
   let count = 0;
   const shapes = new Map(), bend = el => {
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), size = w + "x" + h;
-    if (!w || !h || el.dataset.lens === size) return;
+    if (!w || !h || el.dataset.lens === size || glassLevel && el.matches(".results, .card, .versus, .draft")) return;
     el.dataset.lens = size;
     const rim = Math.min(26, h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 0, h / 2, w / 2), k = .5;
     const cw = Math.ceil(w * k), ch = Math.ceil(h * k), shape = size + "/" + r; let image = shapes.get(shape);
