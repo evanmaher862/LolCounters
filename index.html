@@ -362,7 +362,7 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
     <div class="row">
       <label class="field">Rank<select class="input" id="d-rank"></select></label>
       <label class="field">Patch<select class="input" id="d-patch"><option value="">Newest</option></select></label>
-      <div class="shot"><button type="button" id="d-shot">Upload champ select</button><button type="button" id="d-teams">Enter teams by hand</button>
+      <div class="shot"><button type="button" id="d-capture" title="Your browser asks which window to share. One picture is taken, then sharing stops." hidden>Capture champ select</button><button type="button" id="d-shot">Upload screenshot</button><button type="button" id="d-teams">Enter teams by hand</button>
         <p class="keys">Or copy a screenshot of champion select and press Ctrl+V.</p><input type="file" id="d-file" accept="image/*" hidden></div>
     </div>
   </div>
@@ -1211,7 +1211,9 @@ picker("d-enemy", () => { if ($("d-champion").value.trim()) getBuild(); });
    16:9 layout, so the page looks for its two columns of five round portraits, then compares each one with
    Riot's champion icons. Positions are fractions of the window's width. */
 const LAYOUT = {ally:.0668, enemy:.9585, first:.1069, gap:.0627, ring:.0235}, GRID = 20;
-const SURE = {score:.72, lead:.08};         // a portrait that matches less clearly than this counts as empty
+// A portrait counts when it matches one champion well, or fairly well and far better than any other. On real pictures the right
+// champion scores .86 or more with a lead of .19 or more; empty places score up to .85, with leads up to .26.
+const isSure = (score, lead) => score >= .88 && lead >= .12 || score >= .78 && lead >= .35;
 const DISC = [], NOT_BADGE = [];            // the round part of a portrait; an ally's swap badge covers its lower right
 for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (Math.hypot(x - 9.5, y - 9.5) <= 8) {
   if (!(y > 11 && x > 10)) NOT_BADGE.push(DISC.length);
@@ -1347,7 +1349,7 @@ function readPortrait(img, cx, cy, r, side, known) {
     for (const s of step > .03 ? [.93, 1, 1.07] : [.97, 1, 1.03]) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (u || v || s !== 1) look(c.x + u * r * step, c.y + v * r * step, c.size * s);
   }
   const at = scores.indexOf(top.score), next = Math.max(...scores.filter((_, i) => i !== at));
-  return {key:top.score >= SURE.score && top.score - next >= SURE.lead ? known[at].key : null, score:top.score, lead:top.score - next, x:top.x, y:top.y};
+  return {key:isSure(top.score, top.score - next) ? known[at].key : null, score:top.score, lead:top.score - next, x:top.x, y:top.y};
 }
 
 // How well the small role word beside an ally fits each role, from 0 to 1. Only works for a client in English;
@@ -1401,6 +1403,7 @@ function goldness(source, x, y, cw) {
   return red && green > red * .55 && green < red ? Math.max(0, 1 - blue / red) : 0;
 }
 
+let fewSeen = 0;        // champions made out in the last picture
 async function readScreenshot(source, W, H) {
   if (W > 2600) {
     const w = 2600, h = Math.round(H * 2600 / W), canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d");
@@ -1409,11 +1412,11 @@ async function readScreenshot(source, W, H) {
   const loading = portraits(), img = pixels(source, W, H);
   loading.catch(() => {});       // reported below
   const windows = await findWindow(source, W, H), known = await loading;
-  let result = null;
+  let result = null, more = 0;
   for (const win of windows) {
     const read = {win, ally:[], enemy:[]}, seen = () => [...read.enemy, ...read.ally].filter(p => p.key).length;
-    for (const side of ["enemy", "ally"]) for (let k = 0; k < 5; k++) {
-      if (read.enemy.length === 3 && !seen()) break;
+    for (let k = 0; k < 5; k++) for (const side of ["enemy", "ally"]) {      // side by side: early on, only one team may have picked
+      if (k >= 3 && !seen()) break;
       const x = win.x + LAYOUT[side] * win.w, y = win.y + (LAYOUT.first + k * LAYOUT.gap) * win.w;
       const p = readPortrait(img, x, y, LAYOUT.ring * win.w, side, known);
       // someone still picking has a bright bar on the outer edge of the row
@@ -1429,10 +1432,11 @@ async function readScreenshot(source, W, H) {
     }
     read.count = seen();
     if (!result || read.count > result.count) result = read;
-    if (read.count >= 7) break;
+    if (read.count >= 7 || result.count >= 3 && ++more > 2) break;      // a half-empty lobby: a few more places are enough
     await pause();
   }
-  if (!result || result.count < 3) return null;
+  fewSeen = result?.count ?? 0;
+  if (fewSeen < 3) return null;
   // the portraits found give the window's exact place, which the small lettering needs
   const spots = ["ally", "enemy"].flatMap(side => result[side].map((p, k) => p.key && {u:LAYOUT[side], v:LAYOUT.first + k * LAYOUT.gap, x:p.x, y:p.y}).filter(Boolean)), mean = f => spots.reduce((s, q) => s + q[f], 0) / spots.length;
   const [mu, mv, mx, my] = ["u", "v", "x", "y"].map(mean), spread = spots.reduce((s, q) => s + (q.u - mu) ** 2 + (q.v - mv) ** 2, 0);
@@ -1533,7 +1537,7 @@ function fillSlot(champion) {
 }
 
 let readingNumber = 0;
-async function takePicture(file) {
+async function takePicture(file, shared = false) {      // a picture file, or the canvas of a shared window
   const mine = ++readingNumber, began = performance.now();
   lastRead = null;
   if (activeTab !== "builds") openTab("builds");
@@ -1544,10 +1548,12 @@ async function takePicture(file) {
     let bitmap;
     try { bitmap = await createImageBitmap(file); } catch (e) { throw new Error("That file is not a picture this browser can open."); }
     const [read, ranking] = await Promise.all([readScreenshot(bitmap, bitmap.width, bitmap.height), rolesPlayed().catch(() => ({}))]);
-    lastRead = {size:[bitmap.width, bitmap.height], ms:Math.round(performance.now() - began), found:!!read, ...(read && {window:read.win, you:read.you, ...Object.fromEntries(["ally", "enemy"].map(side => [side, read[side].map(p => ({
+    lastRead = {from:shared ? "capture" : "picture", size:[bitmap.width, bitmap.height], ms:Math.round(performance.now() - began), found:!!read, seen:fewSeen, ...(read && {window:read.win, you:read.you, ...Object.fromEntries(["ally", "enemy"].map(side => [side, read[side].map(p => ({
       name:p.key ? nameOf(p.key) : null, score:+p.score.toFixed(3), lead:+p.lead.toFixed(3), picking:p.picking, ...(p.roles && {gold:+p.gold.toFixed(2), roles:Object.fromEntries(Object.entries(p.roles).map(([r, v]) => [r, +v.toFixed(2)]))})}))]))})};
     if (mine !== readingNumber) return;
-    if (!read) throw new Error("Could not find champion select in that picture. Use a screenshot of the whole League client window.");
+    if (!read) throw new Error(fewSeen ? `Only ${plural(fewSeen, "champion")} could be made out. Champion select may have just started, so try again once at least three champions are showing.`
+      : shared ? "That window is not showing champion select. If you chose the League client, wait until champion select is open, then press Capture champ select again. If you chose another window, pick League of Legends this time."
+      : "Could not find champion select in that picture. Use a screenshot of the whole League client window.");
     Object.assign(draft, {on:true, guess:true, ally:{}, enemy:{}, notes:{}}); slot = null;
     let you = null;
     for (const side of ["ally", "enemy"]) {
@@ -1576,6 +1582,47 @@ addEventListener("drop", e => {
   const f = pictureIn(e.dataTransfer.files);
   if (f) takePicture(f); else { openTab("builds"); say("builds", "That file is not a picture.", true); }
 });
+// ---- "Capture champ select": the browser asks which window to share, one picture is taken, and sharing ends at once.
+const canCapture = !!navigator.mediaDevices?.getDisplayMedia && !matchMedia("(hover:none) and (pointer:coarse)").matches;
+$("d-capture").hidden = !canCapture;
+async function captureWindow() {
+  const controller = window.CaptureController ? new CaptureController() : null;
+  try { controller?.setFocusBehavior("no-focus-change"); } catch (e) {}        // stay on this page after the choice
+  const stream = await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"window", width:{ideal:3840}, height:{ideal:2160}}, audio:false, selfBrowserSurface:"exclude", surfaceSwitching:"exclude", ...(controller && {controller})});
+  const [track] = stream.getVideoTracks(), video = make("video", {muted:true, playsInline:true, srcObject:stream}), began = performance.now();
+  try {
+    video.play().catch(() => {});
+    const canvas = make("canvas"), small = make("canvas", {width:48, height:27}), look = small.getContext("2d", {willReadFrequently:true});
+    let seen = false;
+    // the first frames can be empty; a timer, unlike frame callbacks, also runs when another window covers this one
+    while (performance.now() - began < 5000 && track.readyState === "live") {
+      await new Promise(r => setTimeout(r, 100));
+      if (video.readyState < 2 || !video.videoWidth) continue;
+      seen = true;
+      look.drawImage(video, 0, 0, 48, 27);
+      const {data} = look.getImageData(0, 0, 48, 27); let low = 255, high = 0;
+      for (let i = 0; i < data.length; i += 4) { const v = Math.max(data[i], data[i + 1], data[i + 2]); if (v < low) low = v; if (v > high) high = v; }
+      if (high - low < 12) continue;
+      Object.assign(canvas, {width:video.videoWidth, height:video.videoHeight});
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      note("captured", track.getSettings().displaySurface ?? "", canvas.width, canvas.height, Math.round(performance.now() - began) + " ms");
+      return canvas;
+    }
+    note("capture failed", seen ? "blank" : "no picture", track.readyState);
+    throw new Error((seen ? "The window you shared came out blank." : "No picture came from the window you shared.") + " Make sure the League client is open on your screen and not minimized, then try again. You can also paste a screenshot with Ctrl+V.");
+  } finally { stream.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+}
+$("d-capture").onclick = async () => {
+  const button = $("d-capture");
+  button.disabled = true;
+  say("builds", "Choose the League of Legends client window in the box your browser opened\u2026");
+  try { await takePicture(await captureWindow(), true); }
+  catch (e) {
+    note("capture", e.name, e.message);
+    say("builds", e.name === "NotAllowedError" ? "No window was shared. If League of Legends was not in the list, open the client, make sure it is not minimized, and press Capture champ select again."
+      : e.name === "Error" ? e.message : "Your browser could not share a window. Paste a screenshot with Ctrl+V instead.", true);
+  } finally { button.disabled = false; }
+};
 $("d-shot").onclick = () => $("d-file").click();
 $("d-file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) takePicture(f); };
 $("d-teams").onclick = async () => { if (await ensureChampions()) { openDraft(); reveal("draft"); } };
