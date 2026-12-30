@@ -150,7 +150,8 @@ th { font-weight:400; }
 body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; inset:14px; z-index:20; display:grid; place-items:center; border-radius:28px; font:650 24px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; background:rgba(9,20,46,.9); box-shadow:inset 0 0 0 2px #8fc0ff; pointer-events:none; }
 .path { gap:14px 18px; } .item small { display:block; margin-top:3px; color:#a9d3ff; font-size:12px; } .item.changed img { box-shadow:0 0 0 2.500px #7db8ff, 0 0 18px rgba(77,155,255,.65); }
 .reasons { list-style:none; margin:18px 0 0; padding:16px 0 0; border-top:1px solid var(--hair); display:grid; gap:11px; } .reasons li { display:flex; align-items:center; gap:12px; max-width:95ch; } .reasons b { font-weight:650; } .reasons img { width:34px; height:34px; border-radius:11px; flex:none; background:var(--well); }
-.enemy-team { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); display:grid; gap:6px; } .enemy-team b { font-weight:600; } .enemy-team .note { color:#cfe0fb; max-width:95ch; }
+.enemy-team { margin-top:16px; padding-top:16px; border-top:1px solid var(--hair); display:grid; gap:6px; } .how { margin-top:16px; } .how summary { cursor:pointer; color:#cfe0fb; font-weight:600; width:fit-content; padding:6px 0; } .how ol { margin:8px 0 0; padding-left:22px; display:grid; gap:8px; max-width:95ch; } .how b { font-weight:650; }
+.enemy-team b { font-weight:600; } .enemy-team .note { color:#cfe0fb; max-width:95ch; }
 .split { height:9px; max-width:420px; margin:6px 0 8px; border-radius:99px; background:linear-gradient(90deg,#ff8a5c 0 calc(var(--p) - 1px),transparent 0 calc(var(--p) + 1px),#6d9bff 0); }
 .small { color:var(--muted); font-size:13px; margin-top:12px; } .card .fact + .small { margin-top:0; } .team-build { grid-column:1 / -1; } .enemy-team + .fact { margin:12px 0 0; }
 
@@ -1036,7 +1037,7 @@ function readBuild(stats, rank, role, enemy) {
   return parse(() => {
     const [runes, spells, start, core, skills, later, [wins, games], , shards] = entry[0];
     const part = p => p?.[0] > 0 && p[2]?.length ? {games:p[0], wins:p[1], ids:p[2]} : null;
-    return {time:entry[1], games, rate:enemy ? 1 - wins / games : wins / games,
+    return {against:!!enemy, time:entry[1], games, rate:enemy ? 1 - wins / games : wins / games,
       runes:runes?.[0] > 0 && runes[4]?.length ? {games:runes[0], wins:runes[1], main:runes[2], second:runes[3], ids:new Set(runes[4].map(Number))} : null,
       spells:part(spells), start:part(start), core:part(core), shards:part(shards), skills:part(skills), order:skills?.[3] ?? "", evolve:entry[0][9],
       later:[0, 1, 2].map(i => (later?.[i] ?? []).filter(o => o[2] > 0).map(([id, wins, games]) => ({id, wins, games})))};
@@ -1815,6 +1816,8 @@ function teamPlan(b, build, rank, role) {
 
 // In how much longer a champion survives: 15% is a clear gain, and within 5% two items are about equal. Both are judgment calls.
 const CLEARLY = Math.log(1.15), ABOUT_EQUAL = Math.log(1.05);
+// From this share on, a team counts as dealing one kind of damage.
+const ONE_SIDED = .8;
 function choose(b, build, rank, role, foes) {
   const {team, data, champion} = build, item = id => data.items[id];
   const total = foes.reduce((s, f) => s + f.damage, 0), magic = magicPart(foes), physical = 1 - magic;
@@ -1828,7 +1831,7 @@ function choose(b, build, rank, role, foes) {
   const does = {armor:i => has(i, "Armor"), resist:i => has(i, "SpellBlock", "MagicResist"), wounds:cutsHealing, pierce:percentPen};
 
   const mine = team.sets?.[rank.code + "/" + role.code], enough = s => s?.boots.reduce((n, x) => n + x[2], 0) >= 1000, sets = enough(mine) ? mine : team.sets?.["8/" + role.code] ?? mine ?? {boots:[], sets:[]};
-  const reasons = [], core = b.core.ids.map(Number).filter(id => item(id) && !has(item(id), "Boots"));
+  const reasons = [], lane = b.core.ids.map(Number).filter(id => item(id) && !has(item(id), "Boots"));
 
   // boots: how popular they are for this champion, plus how well they suit this enemy team
   const worn = sets.boots.reduce((n, x) => n + x[2], 0), options = sets.boots.filter(x => has(item(x[0]), "Boots") && x[2] >= worn * .04), popular = [...options].sort((x, y) => y[2] - x[2])[0]?.[0];
@@ -1848,19 +1851,75 @@ function choose(b, build, rank, role, foes) {
   b.later.flat().forEach(o => bought(o.id, o.games));
   for (const [ids, , n] of sets.sets) for (const id of ids) inSets.set(id, (inSets.get(id) ?? 0) + n);
   inSets.forEach((n, id) => { if (n >= Math.max(30, worn * .002)) bought(id, n); });
-  const pool = [...games.keys()].filter(id => item(id)?.gold.total >= 2000 && !has(item(id), "Boots") && !core.includes(id)), fits = (id, chosen) => !chosen.some(c => clash(item(c), item(id)));
+  const pool = [...games.keys()].filter(id => item(id)?.gold.total >= 2000 && !has(item(id), "Boots") && !lane.includes(id)), fits = (id, chosen) => !chosen.some(c => clash(item(c), item(id)));
   // items that only defend, and those that defend against a kind of damage this team hardly deals
-  const shield = id => has(item(id), "Armor", "SpellBlock", "MagicResist") && !has(item(id), "Damage", "SpellDamage", "CriticalStrike");
+  const shield = id => has(item(id), "Armor", "SpellBlock", "MagicResist") && !has(item(id), "Damage", "SpellDamage", "CriticalStrike", "AttackSpeed", "OnHit") && !passives(item(id)).includes("Spellblade");
   const wasted = id => { const i = item(id), a = has(i, "Armor"), m = has(i, "SpellBlock", "MagicResist"); return !has(i, "Damage", "SpellDamage") && (m && !a && magic < .25 || a && !m && physical < .25); };
   const fill = (start, careful) => {
     const path = [...start], all = [...b.later.flat().map(o => o.id), ...pool], order = careful ? [...all.filter(id => !wasted(id)), ...all.filter(wasted)] : all;
     for (const o of order) if (path.length < 5 && !path.includes(o) && pool.includes(o) && fits(o, path)) path.push(o);
     return path;
   };
-  const usual = fill(core), picks = [];
+  const self = team.kits[champion.key]?.base ?? [2000, 90, 55], crits = foes.reduce((s, f) => s + f.damage * (1 - f.magic) * f.crit, 0) / total;
+  const survives = (ids, part = magic) => {
+    let [health, armor, resist] = self, critical = 1;
+    for (const id of ids) { const d = defense(item(id)); health += d.health; armor += d.armor + d.later.armor; resist += d.resist + d.later.resist; if (d.crit) critical = 1 - .3 * crits; }
+    return Math.log(health / ((1 - part) * critical * 100 / (100 + armor) + part * 100 / (100 + resist)));
+  };
+  // how much popularity counts; a support's items also help the team, which this does not see, so there it counts for more
+  const habit = role.file === "supp" ? .12 : .04, usual = fill(lane), picks = [], steps = [];        // steps: how items were weighed, for the report
+
+  /* The first items come from the lane matchup, so they answer one enemy. Here each of them is judged again against all five.
+     The lane opponent counts twice, because these items are bought while that enemy still matters most. */
+  const laner = foes.find(f => f.key === build.enemy?.key), early = laner ? magicPart([...foes, laner]) : magic;
+  const only = (id, side) => { const d = defense(item(id)), i = item(id); return side === "armor" ? (has(i, "Armor") || d.armor > 0) && !d.resist && !has(i, "SpellBlock", "MagicResist") : (has(i, "SpellBlock", "MagicResist") || d.resist > 0) && !d.armor && !has(i, "Armor"); };
+  // the defense that hardly helps, when nearly all damage is of the other kind, and the one that does
+  const idle = magic >= ONE_SIDED && early >= ONE_SIDED - .1 ? "armor" : physical >= ONE_SIDED && early <= 1.1 - ONE_SIDED ? "resist" : "", useful = idle === "armor" ? "resist" : "armor", word = {armor:"armor", resist:"magic resist"};
+  const text = id => item(id).description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), stats = id => { const d = defense(item(id)); return [d.armor && d.armor + " armor", d.resist && d.resist + " magic resist"].filter(Boolean).join(" and ") || d.health + " health"; };
+  // what still speaks for an item whose defense hardly helps
+  const earns = id => cutsHealing(item(id)) && need.wounds ? `it cuts the healing of ${names(healers.slice(0, 3).map(f => f.name))}` : /struck by an? (Basic )?Attack|Critical Strikes|attack speed of/i.test(text(id)) && attackers.length > 1 ? `it works against the basic attacks of ${names(attackers.map(f => f.name))}`
+    : role.file === "supp" && has(item(id), "Aura") ? "it also helps the team" : "";
+  const review = [], best = (list, now) => list.map(id => ({id, gain:survives([...now, id], early) + habit * Math.log(games.get(id))})).sort((x, y) => y.gain - x.gain)[0]?.id;
+  const setGames = sets.sets.reduce((n, x) => n + x[2], 0), often = id => { const part = (inSets.get(id) ?? 0) / (setGames || 1); return part >= .8 ? "nearly always" : part >= .5 ? "usually" : "often"; };
+  let core = [...lane]; const late = [];
+  for (const id of lane) {
+    const others = [...core.filter(c => c !== id), ...late, boots].filter(Boolean), swap = (to, verdict, reason) => { review.push({id, to, verdict, reason}); reasons.push({id:to, text:reason, changed:true, done:true}); };
+    const keep = reason => review.push({id, verdict:"kept", reason}), gain = to => survives([...others, to], early) - survives([...others, id], early);
+    if (!shield(id)) {
+      // a damage item with the wrong defense on it: its counterpart, when players of this champion buy one
+      const lean = leanOf(item(id)), pair = idle && lean !== null && only(id, idle) && !has(item(id), "Active") ? pool.filter(p => leanOf(item(p)) === lean && !has(item(p), "Active") && only(p, useful) && fits(p, others)).sort((x, y) => games.get(y) - games.get(x))[0] : null;
+      if (pair) { core[core.indexOf(id)] = pair; swap(pair, "swapped", `${stats(pair)} instead of the ${stats(id)} of ${item(id).name}. ${why[useful]}`); }
+      else keep(leanOf(item(id)) === null ? "it is not only defensive" : "part of the damage build");
+      continue;
+    }
+    // items with the same named effect: the one whose defense fits this team
+    const twin = best(pool.filter(p => shield(p) && passives(item(p)).some(n => passives(item(id)).includes(n)) && fits(p, others)), others), side = twin && (defense(item(twin)).resist > defense(item(twin)).armor ? "resist" : "armor");
+    if (twin && gain(twin) > 0) {
+      const fitsMain = side === "resist" ? magic >= .55 : physical >= .55, enoughGain = gain(twin) >= (fitsMain ? ABOUT_EQUAL : CLEARLY);
+      steps.push([`core: ${item(twin).name} over ${item(id).name}`, +gain(twin).toFixed(3), enoughGain ? "swapped" : "not enough"]);
+      if (enoughGain) { core[core.indexOf(id)] = twin; swap(twin, "swapped", `Has the same main effect as ${item(id).name}, but with ${stats(twin)} instead of ${stats(id)}. ${why[side]}`); continue; }
+    }
+    if (idle && only(id, idle)) {
+      const merit = earns(id), next = best(pool.filter(p => shield(p) && !only(p, idle) && !core.includes(p) && fits(p, others)), others);
+      if (merit) { keep(`${word[idle]} does little here, but ${merit}`); continue; }
+      if (next) {
+        steps.push([`core: ${item(next).name} over ${item(id).name}`, +gain(next).toFixed(3), gain(next) >= CLEARLY ? "replaced" : "not enough"]);
+        if (gain(next) >= CLEARLY) {
+          core = core.filter(c => c !== id); late.push(next);
+          swap(next, "replaced", `${stats(next)}, in place of ${item(id).name}. ${champion.name} players ${often(id)} buy ${item(id).name}, but its armor`.replace("its armor", `its ${word[idle]}`) + ` does little against this team${cutsHealing(item(id)) ? ", and there is not much healing to cut" : ""}.`);
+          continue;
+        }
+      }
+      keep(`${word[idle]} does little here, but ${champion.name} players rarely buy anything better`); continue;
+    }
+    const d = defense(item(id));
+    keep(d.armor && d.resist ? "defends against both kinds of damage" : idle ? "the right defense for this team" : "still useful against this team's mix of damage");
+  }
+  core = [...core, ...late];
+
   for (const [kind] of Object.entries(need).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1])) {
     const covered = [...core, ...picks].find(id => does[kind](item(id)));
-    if (covered) { const r = reasons.find(r => r.id === covered); if (r) r.text += " " + why[kind]; else reasons.push({id:covered, text:why[kind], changed:false}); continue; }
+    if (covered) { const r = reasons.find(r => r.id === covered); if (r?.done) continue; if (r) r.text += " " + why[kind]; else reasons.push({id:covered, text:why[kind], changed:false}); continue; }
     if (picks.length === 2) continue;
     const id = pool.filter(id => does[kind](item(id)) && !picks.includes(id) && fits(id, [...core, ...picks])).sort((x, y) => games.get(y) - games.get(x))[0];
     if (id) { picks.push(id); reasons.push({id, text:why[kind], changed:true}); }
@@ -1874,24 +1933,18 @@ function choose(b, build, rank, role, foes) {
 
   /* A champion who lives by armor and magic resist: the later defensive items are weighed together, not one at a time.
      Each step takes the item that lets the champion survive the most of this team's damage, given what is already bought. */
-  const self = team.kits[champion.key]?.base ?? [2000, 90, 55], crits = foes.reduce((s, f) => s + f.damage * (1 - f.magic) * f.crit, 0) / total;
-  const survives = ids => {
-    let [health, armor, resist] = self, critical = 1;
-    for (const id of ids) { const d = defense(item(id)); health += d.health; armor += d.armor + d.later.armor; resist += d.resist + d.later.resist; if (d.crit) critical = 1 - .3 * crits; }
-    return Math.log(health / (physical * critical * 100 / (100 + armor) + magic * 100 / (100 + resist)));
-  };
-  const steps = [];        // how the later items were weighed, for the report
+  // against one kind of damage, plain health can be worth more than the wrong defense
+  const guard = id => shield(id) || idle && defense(item(id)).health > 0 && !defense(item(id)).armor && !defense(item(id)).resist && !has(item(id), "Damage", "SpellDamage", "CriticalStrike", "Aura", "ManaRegen");
   if (sturdy) {
     const open = path.filter(id => !core.includes(id) && !picks.includes(id) && shield(id)), kept = path.filter(id => !open.includes(id)), chosen = [];
-    // how much popularity counts; a support's items also help the team, which this does not see, so there it counts for more
-    const habit = role.file === "supp" ? .12 : .04, owned = list => [...kept, ...list, boots].filter(Boolean);
+    const owned = list => [...kept, ...list, boots].filter(Boolean);
     const worth = (id, now) => survives([...now, id]) - survives(now) + habit * Math.log(games.get(id)) + (usual.includes(id) ? .03 : 0) - (wasted(id) ? .2 : 0);
     // items against the clearly smaller part of the damage: they need a better case, and wait when the gain is about equal
     const minor = physical >= .55 ? "resist" : magic >= .55 ? "armor" : "", other = minor === "armor" ? "resist" : "armor";
     const offType = id => minor !== "" && defense(item(id))[minor] > defense(item(id))[other];
     const rank = (list, now) => list.map(id => ({id, worth:worth(id, now)})).sort((x, y) => y.worth - x.worth);
     while (chosen.length < open.length) {
-      const now = owned(chosen), next = rank(pool.filter(id => shield(id) && !now.includes(id) && fits(id, now)), now);
+      const now = owned(chosen), next = rank(pool.filter(id => guard(id) && !now.includes(id) && fits(id, now)), now);
       if (!next.length) break;
       steps.push(next.slice(0, 6).map(({id, worth}) => [item(id).name, +worth.toFixed(3)]));
       chosen.push(next[0].id);
@@ -1917,21 +1970,33 @@ function choose(b, build, rank, role, foes) {
         path.forEach((id, i) => { if (open.includes(id)) path[i] = sorted[k++]; });
         const has = side => owned(sorted).reduce((sum, id) => sum + defense(item(id))[side], 0);
         for (const id of sorted) if (!open.includes(id)) {
-          const d = defense(item(id)), adds = [d.armor && d.armor + " armor", d.resist && d.resist + " magic resist"].filter(Boolean).join(" and "), type = d.resist > d.armor ? "resist" : "armor";
-          const because = offType(id) ? `You already have ${has(other)} ${other === "armor" ? "armor" : "magic resist"}, so ${minor === "armor" ? "armor" : "magic resist"} now protects you more, mainly from ${names(mainly(minor === "armor" ? "physical" : "magic"))}.` : why[type];
-          reasons.push({id, text:`${adds ? adds + ", in" : "In"} place of ${item(gone[n++]).name}. ${because}`, changed:!usual.includes(id)});
+          const d = defense(item(id)), type = d.resist > d.armor ? "resist" : "armor";
+          const because = !d.armor && !d.resist ? `Health helps against any damage, and there is little left that ${champion.name} players buy for ${word[useful]}.` : offType(id) ? `You already have ${has(other)} ${other === "armor" ? "armor" : "magic resist"}, so ${minor === "armor" ? "armor" : "magic resist"} now protects you more, mainly from ${names(mainly(minor === "armor" ? "physical" : "magic"))}.` : why[type];
+          reasons.push({id, text:`${stats(id)}, in place of ${item(gone[n++]).name}. ${because}`, changed:!usual.includes(id)});
         }
       }
     }
   } else {
-    const dropped = usual.filter(id => wasted(id) && !path.includes(id)), instead = path.filter(id => !usual.includes(id) && !picks.includes(id));
+    const dropped = usual.filter(id => wasted(id) && !path.includes(id) && !lane.includes(id)), instead = path.filter(id => !usual.includes(id) && !picks.includes(id) && !core.includes(id));
     if (dropped.length && instead.length) reasons.push({id:instead[0], text:`Takes the place of ${names(dropped.map(id => item(id).name))}, because this team deals almost no ${magic < .25 ? "magic" : "physical"} damage.`, changed:true});
   }
+  // last look at the whole build: nothing that only defends against damage this team does not deal, if something better is bought at all
+  const stays = [];
+  if (idle) path.forEach((id, i) => {
+    if (i < core.length || !shield(id) || !only(id, idle) || earns(id)) return;
+    const others = [...path.filter(p => p !== id), boots].filter(Boolean), next = best(pool.filter(p => guard(p) && !only(p, idle) && !path.includes(p) && fits(p, others)), others);
+    if (!next || survives([...others, next]) - survives([...others, id]) < ABOUT_EQUAL) { stays.push(id); return; }
+    path[i] = next;
+    const old = reasons.findIndex(r => r.id === id); if (old >= 0) reasons.splice(old, 1);
+    reasons.push({id:next, text:`${stats(next)}, in place of ${item(id).name}, whose ${word[idle]} does little against this team.`, changed:!usual.includes(next)});
+  });
   for (const r of reasons) if (picks.includes(r.id)) r.changed = !usual.slice(0, core.length + picks.length).includes(r.id);
   const worth = [...path, boots].filter(Boolean).map(id => defense(item(id))), armor = worth.reduce((s, d) => s + d.armor, 0), resist = worth.reduce((s, d) => s + d.resist, 0);
   const friends = [...team.ally.filter(p => p.ranks).map(p => profile(p, rank, team, data))], ours = friends.reduce((s, f) => s + f.damage, 0), ourMagic = friends.reduce((s, f) => s + f.damage * f.magic, 0) / (ours || 1);
   const warning = friends.length < 4 ? "" : ourMagic < .15 ? "Your team deals almost only physical damage, so expect the enemy to stack armor." : ourMagic > .85 ? "Your team deals almost only magic damage, so expect the enemy to stack magic resist." : "";
-  return {boots, path, usual, steps, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
+  // the order of the build, for the explanations as well
+  const place = id => path.indexOf(id) < 0 ? id === boots ? .5 : 9 : path.indexOf(id); reasons.sort((x, y) => place(x.id) - place(y.id));
+  return {boots, path, usual, lane, usualBoots, review, idle, stays, laneOf:b.against ? laner?.name ?? "" : "", laneGames:b.core.games, steps, core:core.length, reasons, magic, physical, sturdy, armor, resist, tanks, healers:healing >= 3 ? healers : [], lockers:heavy ? lockers : [], warning, missing:5 - team.enemy.length};
 }
 
 // After two enemies trade roles: how that changed their damage. Compares with the last teams that were shown.
@@ -1946,6 +2011,17 @@ function roleChange(plan, rank, version) {
   lastTeam = {id, where, magic:plan.magic, foes:plan.foes, text};
   return text;
 }
+// The four parts of the decision, in the order they were made.
+function howChosen(plan, build, name) {
+  const who = build.champion.name, list = ids => names(ids.filter(Boolean).map(name)), kept = plan.review.filter(r => r.verdict === "kept"), moved = plan.review.filter(r => r.verdict !== "kept"), later = plan.path.slice(plan.core);
+  const parts = [
+    ["Lane matchup", `${plan.laneOf ? `Against ${plan.laneOf}` : "In this role"}, ${who} players most often start with ${list([plan.lane[0], plan.usualBoots, ...plan.lane.slice(1)])} (${whole(plan.laneGames)} games).`],
+    ["First items against the whole team", [moved.length ? moved.map(r => `${name(r.id)} was ${r.verdict === "swapped" ? "swapped for" : "replaced by"} ${name(r.to)}.`).join(" ") : "", ...kept.map(r => `${name(r.id)} stays: ${r.reason}.`), plan.boots !== plan.usualBoots ? `${name(plan.usualBoots)} became ${name(plan.boots)}.` : ""].filter(Boolean).join(" ")],
+    ["Later items", later.length ? `${list(later)}, ${plan.sturdy ? "each weighed by how much of this team's damage it lets you survive on top of the items before it" : "from what players buy most, changed only where this team gives a reason"}.` : "None are listed for this champion."],
+    ["Final check", plan.stays.length ? `${list(plan.stays)} ${plan.stays.length > 1 ? "stay" : "stays"} although ${plan.idle === "armor" ? "armor" : "magic resist"} does little here, because ${who} players rarely buy anything better.`
+      : plan.idle ? `No later item relies on ${plan.idle === "armor" ? "armor" : "magic resist"} alone.` : `The build as a whole fits a team that deals ${percent(plan.physical, 0)} physical and ${percent(plan.magic, 0)} magic damage.`]];
+  return make("details", {className:"how"}, make("summary", {textContent:"How this build was chosen"}), make("ol", {}, ...parts.map(([k, v]) => make("li", {}, make("b", {textContent:k + ". "}), v))));
+}
 function planCard(plan, build, item, moved) {
   const changed = new Map(plan.reasons.filter(r => r.changed).map(r => [r.id, r])), chips = [], n = list => names(list.map(f => f.name));
   if (plan.tanks.length > 1) chips.push(["Durable", n(plan.tanks)]);
@@ -1959,10 +2035,11 @@ function planCard(plan, build, item, moved) {
   return card("Build for this enemy team", `${verdict}${plan.missing ? ` ${plural(plan.missing, "enemy").replace("enemys", "enemies")} still unknown.` : ""}`,
     make("div", {className:"items path"}, ...order.map(show)),
     plan.reasons.length ? make("ul", {className:"reasons"}, ...plan.reasons.map(r => make("li", {}, picture(item(r.id)[1]), make("span", {}, make("b", {textContent:item(r.id)[0]}), " ", r.text)))) : null,
-    make("div", {className:"enemy-team"}, make("div", {}, make("p", {}, `Enemy damage: about ${percent(plan.physical, 0)} physical, ${percent(plan.magic, 0)} magic`), split(plan.physical)),
+    make("div", {className:"enemy-team"}, make("div", {}, make("p", {}, plan.magic > .97 ? "Enemy damage: almost all magic" : plan.physical > .97 ? "Enemy damage: almost all physical" : `Enemy damage: about ${percent(plan.physical, 0)} physical, ${percent(plan.magic, 0)} magic`), split(plan.physical)),
       plan.sturdy ? make("div", {}, make("p", {}, `This build: ${plan.armor} armor, ${plan.resist} magic resist`), split(part)) : null,
       ...[moved, plan.check, ...plan.vary, ...plan.swaps].filter(Boolean).map(t => make("p", {className:"note", textContent:t})),
       ...chips.map(([k, v]) => make("p", {}, make("b", {textContent:k + ": "}), v))),
+    howChosen(plan, build, id => item(id)[0]),
     plan.warning ? make("p", {className:"fact", textContent:plan.warning}) : null,
     make("p", {className:"small", textContent:"The items come from real games. Fitting them to this team is a judgment, not a measured win rate, and the damage split is an estimate."}));
 }
@@ -1984,7 +2061,7 @@ function saveReport() {
     report.build = {champion:champion.name, opponent:enemy?.name ?? null, title:$("d-title").textContent, line:$("d-sub").textContent, patch:stats.version, usesGeneralBuild:b !== exact, teamProblem,
       core:b?.core && {items:b.core.ids.map(item), games:b.core.games, wins:b.core.wins}, later:b?.later.map(l => l.map(o => [item(o.id), o.wins, o.games])), games:b?.games, updated:b?.time};
     const plan = b && teamPlan(b, shownBuild, rank, role);
-    if (plan) report.advice = {items:[item(plan.path[0]), item(plan.boots), ...plan.path.slice(1).map(item)], usual:plan.usual.map(item), physical:+plan.physical.toFixed(3), magic:+plan.magic.toFixed(3), armor:plan.armor, magicResist:plan.resist, defensive:plan.sturdy,
+    if (plan) report.advice = {items:[item(plan.path[0]), item(plan.boots), ...plan.path.slice(1).map(item)], usual:plan.usual.map(item), decision:{lane:plan.lane.map(item), against:plan.laneOf, games:plan.laneGames, hardlyHelps:plan.idle || "neither", core:plan.review.map(r => [item(r.id), r.verdict, r.to ? item(r.to) : "", r.reason]), stays:plan.stays.map(item)}, physical:+plan.physical.toFixed(3), magic:+plan.magic.toFixed(3), armor:plan.armor, magicResist:plan.resist, defensive:plan.sturdy,
       reasons:plan.reasons.map(r => ({item:item(r.id), changed:!!r.changed, text:r.text})), weighed:plan.steps, notes:[plan.check, ...plan.vary, ...plan.swaps].filter(Boolean),
       enemies:plan.foes.map(f => ({name:f.name, role:f.role.name, damage:f.damage, magic:+f.magic.toFixed(2), crit:+f.crit.toFixed(2), control:f.cc, healing:f.heal, durable:f.tank,
         builds:f.ways?.filter(w => w.part).map(w => [BUILDS[w.kind], +w.part.toFixed(2)]) ?? "short list", bought:listed(team.enemy.find(p => p.champion.key === f.key), rank, data).map(l => [l.item.name, l.games])}))};
