@@ -134,7 +134,7 @@ th { font-weight:400; }
 #status.problem { color:var(--danger); }
 
 /* ---- team draft ---- */
-.shot { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; } .shot button { margin-bottom:14px; } .shot p { color:var(--muted); font-size:13px; margin-bottom:14px; }
+.shot { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; } .shot button { margin-bottom:14px; } @media (hover:hover) { .helped > button.help-dot.for-shot { display:none; } } .shot p { color:var(--muted); font-size:13px; margin-bottom:14px; }
 .draft { flex:none; padding:16px 22px 18px; z-index:3; }
 .draft-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; } .draft-top h2 { font-size:16px; font-weight:650; margin-right:auto; }
 .quiet { height:34px; padding:0 14px; border:0; border-radius:99px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); cursor:pointer; } .quiet:hover { background:rgba(255,255,255,.16); }
@@ -271,6 +271,29 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
   .list td.rate { font-size:15px; margin-left:-10px; }
   .list td, .list td:first-child, .list td:last-child { font-size:11.500px; } .list td[data-label]::before { font-size:11px; } .tabs button { font-size:11.500px; padding:5px 2px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+/* help */
+.helped { position:relative; display:inline-flex; } .helped:has(> [hidden]) { display:none; } .helped > button:first-child { flex:1; }
+.helped > button.help-dot { position:absolute; top:-12px; right:-11px; flex:none; width:30px; min-width:0; height:30px; padding:0; margin:0; border:0; border-radius:50%; display:grid; place-items:center; font-weight:750; font-size:12.5px; line-height:1; color:#0a1530; cursor:help;
+  background:none; box-shadow:none; isolation:isolate; transition:transform .15s; }
+.help-dot::before { content:""; position:absolute; z-index:-1; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:linear-gradient(180deg,#fff,#cfe0fb); box-shadow:0 0 0 2px rgba(10,20,44,.55), 0 3px 10px rgba(0,6,24,.45); }
+.help-dot:hover, .help-dot:focus-visible { transform:scale(1.14); }
+@media (hover:none) { .helped > button.help-dot { top:-19px; right:-17px; width:44px; height:44px; font-size:13.5px; } .help-dot::before { width:22px; height:22px; margin:-11px 0 0 -11px; } }
+.shot .helped { margin-bottom:14px; } .shot .helped > button { margin-bottom:0; }
+.help { position:fixed; z-index:60; width:max-content; max-width:min(300px, calc(100vw - 20px)); padding:13px 16px 14px; border-radius:20px; color:#eaf1ff; font-size:13.5px; line-height:1.45; text-align:left; pointer-events:auto;
+  background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 42%,rgba(255,255,255,.08)),rgba(11,21,46,.84); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:0 18px 50px rgba(0,5,22,.55), 0 2px 10px rgba(0,5,22,.35), inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.4); opacity:0; transform:translateY(-5px) scale(.975); transform-origin:var(--at) 0; }
+.help.up { transform:translateY(5px) scale(.975); transform-origin:var(--at) 100%; } .help.open { opacity:1; transform:none; transition:opacity .16s, transform .22s cubic-bezier(.2,.9,.3,1.25); }
+.help[hidden] { display:none; } .help.wide { max-width:min(372px, calc(100vw - 20px)); padding:16px 18px; }
+.help b { display:block; font-size:14.5px; font-weight:680; margin-bottom:3px; color:#fff; } .help p { margin:0; color:#d3e0f7; }
+.help .tip { position:absolute; left:calc(var(--at) - 7px); top:-6px; width:14px; height:14px; transform:rotate(45deg); border-radius:4px 0 0 0; background:#33415f; box-shadow:inset 1px 1px 0 rgba(255,255,255,.36); clip-path:polygon(0 0,100% 0,0 100%); }
+.help.up .tip { top:auto; bottom:-6px; transform:rotate(225deg); background:#17233f; } .help.loose .tip { display:none; }
+.help .screen { display:flex; gap:13px; align-items:center; margin-top:11px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.09); }
+.help .screen svg { flex:none; width:64px; height:44px; fill:none; stroke:rgba(255,255,255,.45); stroke-width:1.5; } .help .screen g { stroke:none; } .help .ours { fill:#5fa8ff; } .help .theirs { fill:#ff7a86; } .help .soft { stroke:none; fill:rgba(255,255,255,.13); }
+.help strong { display:block; font-weight:650; color:#fff; } .help .screen span { color:#c6d5ef; font-size:13px; } .help .foot { margin-top:11px; font-size:12.5px; color:#a9bbdb; }
+button, summary, .roles label { -webkit-touch-callout:none; }
+@media (hover:none) { button, summary, .roles label { -webkit-user-select:none; user-select:none; } }
+@media (prefers-reduced-transparency:reduce) { .help { background:#101d3a; -webkit-backdrop-filter:none; backdrop-filter:none; } }
+@media (prefers-reduced-motion:reduce) { .help, .help.open, .help-dot { transition:none; transform:none; } }
 </style>
 </head>
 <body>
@@ -366,8 +389,8 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
     <div class="row">
       <label class="field">Rank<select class="input" id="d-rank"></select></label>
       <label class="field">Patch<select class="input" id="d-patch"><option value="">Newest</option></select></label>
-      <div class="shot"><button type="button" id="d-capture" title="Your browser asks which window to share. One picture is taken, then sharing stops." hidden>Capture champ select</button><button type="button" id="d-shot">Upload screenshot</button><button type="button" id="d-teams">Enter teams by hand</button>
-        <p class="keys">Or copy a screenshot of champion select and press Ctrl+V.</p><input type="file" id="d-file" accept="image/*" hidden></div>
+      <div class="shot"><span class="helped"><button type="button" id="d-capture" hidden>Capture Teams</button><button type="button" class="help-dot" aria-label="Help: what can be captured, and how">?</button></span><span class="helped"><button type="button" id="d-shot">Upload screenshot</button><button type="button" class="help-dot for-shot" aria-label="Help: which screenshots can be read">?</button></span><button type="button" id="d-teams">Enter teams by hand</button>
+        <p class="keys">Or copy a screenshot of either one and press Ctrl+V.</p><input type="file" id="d-file" accept="image/*" hidden></div>
     </div>
   </div>
   <div class="build" id="d-build">
@@ -380,7 +403,7 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
     </div>
     <div class="versus glass"><div class="faces" id="d-faces"></div><div><h1 id="d-title">Pick a champion, role and rank</h1>
       <p id="d-sub">Add a lane opponent to get the build that players use in that exact matchup.</p></div>
-      <button type="button" class="quiet" id="d-report" title="Downloads a text file with what this page read, looked up and decided">Save report</button></div>
+      <button type="button" class="quiet" id="d-report">Save report</button></div>
     <div class="cards" id="d-cards" hidden></div>
   </div>
 </section>
@@ -1447,7 +1470,10 @@ async function readScreenshot(source, W, H) {
   loading.catch(() => {});       // reported below
   const windows = await findWindow(source, W, H), known = await loading;
   let result = null, more = 0;
+  let tried = 0, cards = null;
   for (const win of windows) {
+    // champion select is clear from the first places looked at; if not, this may be the loading screen
+    if (tried++ === 2 && result.count < 3 && (cards = await readLoading(source, W, H))) break;
     const read = {win, ally:[], enemy:[]}, seen = () => [...read.enemy, ...read.ally].filter(p => p.key).length;
     for (let k = 0; k < 5; k++) for (const side of ["enemy", "ally"]) {      // side by side: early on, only one team may have picked
       if (k >= 3 && !seen()) break;
@@ -1469,6 +1495,8 @@ async function readScreenshot(source, W, H) {
     if (read.count >= 7 || result.count >= 3 && ++more > 2) break;      // a half-empty lobby: a few more places are enough
     await pause();
   }
+  if (!cards && tried < 3 && !(result?.count >= 3)) cards = await readLoading(source, W, H);
+  if (cards) { fewSeen = cards.count; return cards; }
   fewSeen = result?.count ?? 0;
   if (fewSeen < 3) return null;
   // the portraits found give the window's exact place, which the small lettering needs
@@ -1485,6 +1513,217 @@ async function readScreenshot(source, W, H) {
   const gold = result.ally.map(p => p.gold), high = Math.max(...gold), next = [...gold].sort((a, b) => b - a)[1];
   result.you = high > .2 && high > next + .1 ? gold.indexOf(high) : -1;
   return result;
+}
+
+// ------------------------------------------------------------ reading the loading screen
+/* Two rows of five cards. Under the champion's name every card has the same silver bracket, whatever the skin and the
+   frame: two short level lines left and right of the middle. Ten such pairs in two even rows are found nowhere else.
+   Measures are shares of the distance between two cards. */
+const CARDS = {rows:1.7655, from:.178, to:.284, ends:.37};
+// How strongly thin bright level lines show, for a picture drawn at a given scale: level(x, y, length).
+function lineMap(source, W, H, k, thick) {
+  const w = Math.round(W * k), h = Math.round(H * k), {data} = pixels(source, w, h), gray = new Uint8Array(w * h), sums = new Float32Array((w + 1) * h);
+  for (let i = 0, p = 0; p < gray.length; i += 4, p++) gray[p] = Math.min(data[i], data[i + 1], data[i + 2]);       // silver is bright in every color
+  for (let y = thick; y < h - thick; y++) for (let x = 0, s = 0, i = y * w, o = y * (w + 1) + 1, up = thick * w; x < w; x++, i++) {
+    const a = gray[i - up], b = gray[i + up], d = gray[i] - (a > b ? a : b);
+    sums[o + x] = s += d < -20 ? -20 : d > 90 ? 90 : d;
+  }
+  return {w, h, level(x, y, long) { const a = Math.round(x), b = Math.round(x + long); return a < 0 || b > w || y < thick || y >= h - thick ? 0 : (sums[y * (w + 1) + b] - sums[y * (w + 1) + a]) / (b - a); }};
+}
+// One card's bracket: both lines there, and neither running on outwards, as a progress bar or a window's edge does.
+function bracket(map, x, y, g, most = 60) {
+  const long = (CARDS.to - CARDS.from) * g, a = map.level(x - CARDS.to * g, y, long), b = a > 5 ? map.level(x + CARDS.from * g, y, long) : 0, both = a < b ? a : b;
+  if (both < 5) return 0;
+  const on = Math.max(map.level(x - (CARDS.ends + .1) * g, y, .1 * g), map.level(x + CARDS.ends * g, y, .1 * g), 0);
+  return Math.max(0, Math.min(most, both) - 1.5 * on);
+}
+async function findCards(source, W, H) {
+  const found = [];
+  // the distance between cards, from a picture cut close around them down to a desktop with two screens
+  for (let gap = W * .215; gap > W * .06 && gap > 80; gap *= .975) {
+    if (gap * 4.6 > W || gap * (CARDS.rows + .3) > H) continue;
+    const k = Math.min(1, 110 / gap), g = gap * k, map = lineMap(source, W, H, k, 2), {w, h} = map, near = new Float32Array(w * h);
+    // where a bracket could be, spread a little, so that a step between two sizes does not miss it
+    for (let y = Math.round(.2 * g); y < h - 2; y++) for (let x = Math.round(.3 * g); x < w - .3 * g; x++) {
+      const s = bracket(map, x, y, g);
+      if (s) for (let v = y - 2; v <= y + 2; v++) for (let u = x - 4, i = v * w + u; u <= x + 4; u++, i++) if (near[i] < s) near[i] = s;
+    }
+    const drop = Math.round(CARDS.rows * g);
+    for (let y = Math.round(.2 * g); y + drop < h; y += 2) for (let x = Math.round(.3 * g); x + 4.3 * g < w; x += 3) {
+      let score = 0, seen = 0;
+      for (let c = 0; c < 5; c++) { const i = y * w + Math.round(x + c * g), a = near[i], b = near[i + drop * w]; score += a + b; if (a) seen++; if (b) seen++; if (c === 3 && seen < 3) break; }
+      if (seen >= 5) found.push({score:score * seen, x:x / k, y:y / k, gap});
+    }
+    await new Promise(r => setTimeout(r));
+  }
+  found.sort((a, b) => b.score - a.score);
+  // settle the best few exactly
+  let best = null;
+  for (const f of found.filter((f, i) => i < 400 && !found.slice(0, i).some(o => Math.abs(o.x - f.x) < .1 * f.gap && Math.abs(o.y - f.y) < .1 * f.gap && Math.abs(o.gap - f.gap) < .08 * f.gap)).slice(0, 3)) {
+    const k = Math.min(1, 240 / f.gap), map = lineMap(source, W, H, k, Math.max(2, Math.round(240 * .016 * Math.min(1, f.gap / 240))));
+    let at = {...f, score:0, seen:0};
+    for (const [reach, step] of [[.03, .005], [.006, .0015]]) {
+      const from = {...at};
+      for (let dg = -reach; dg <= reach + 1e-9; dg += step) for (let dx = -reach * 1.5; dx <= reach * 1.5 + 1e-9; dx += step * 1.5) for (let dy = -reach; dy <= reach + 1e-9; dy += step) {
+        const gap = from.gap * (1 + dg), x = from.x + (dx - 2 * dg) * from.gap, y = from.y + (dy - .8 * dg) * from.gap, g = gap * k; let score = 0, seen = 0;
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 2; r++) { const s = bracket(map, x * k + c * g, Math.round(y * k + r * CARDS.rows * g), g, 200); score += s; if (s > 6) seen++; }
+        if (score > at.score) at = {score, seen, x, y, gap};
+      }
+    }
+    if (at.seen < 5 || best && at.score <= best.score) continue;
+    best = at;
+    // a picture can be a little wider or narrower than the screen was; "wide" is the distance between cards across
+    best.wide = at.gap; let most = 0;
+    for (let s = -.045; s <= .0451; s += .0045) for (let dx = -.03; dx <= .031; dx += .006) {
+      const wide = at.gap * (1 + s), x0 = (at.x + (2 - 2 * (1 + s) + dx) * at.gap); let score = 0;
+      for (let c = 0; c < 5; c++) for (let r = 0; r < 2; r++) score += bracket(map, (x0 + c * wide) * k, Math.round((at.y + r * CARDS.rows * at.gap) * k), wide * k, 200);
+      if (score > most * (Math.abs(s) < .003 ? .985 : 1)) { most = score; best.wide = wide; best.left = x0; }
+    }
+    best.has = [0, 1].map(r => [0, 1, 2, 3, 4].map(c => { let high = 0; for (let dy = -2; dy <= 2; dy++) high = Math.max(high, bracket(map, (best.left + c * best.wide) * k, Math.round((at.y + r * CARDS.rows * at.gap) * k) + dy, best.wide * k, 200)); return high; }));
+  }
+  return best;
+}
+/* The name on each card is the champion's or the skin's. Every name Riot lists is drawn the way the game spaces its letters,
+   and the one that fits the picture best wins. That needs no pictures of skins: the names are in a file the page loads anyway.
+   The letters come from Proza Libre (SIL Open Font License 1.1, https://scripts.sil.org/OFL, Copyright (c) 2015 by Jasper de Waard),
+   a free font close to the game's; the widths were measured on real loading screens. */
+const LETTERS = {font:"RiftNames", data:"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", size:37.05, line:40.5, space:8.0, width:{"&":29.8,"'":12.3,"(":16.3,")":16.4,",":13.5,"-":19.0,".":13.4,"/":18.2,"0":28.3,"1":20.7,"2":23.9,"3":22.9,"4":25.6,"5":21.4,"6":25.7,"7":21.2,"8":25.8,"9":25.7,":":14.6,"A":30.6,"B":26.0,"C":27.4,"D":31.6,"E":22.9,"F":24.7,"G":29.7,"H":32.1,"I":13.3,"J":12.9,"K":29.4,"L":22.9,"M":39.0,"N":32.6,"O":33.3,"P":25.1,"Q":33.6,"R":27.0,"S":24.0,"T":26.9,"U":29.8,"V":29.4,"W":43.7,"X":28.9,"Y":28.4,"Z":25.8,"a":21.3,"b":25.6,"c":18.8,"d":23.8,"e":21.7,"f":16.6,"g":23.4,"h":24.3,"i":10.7,"j":11.1,"k":24.0,"l":11.7,"m":35.0,"n":23.8,"o":24.5,"p":24.3,"q":25.6,"r":16.3,"s":16.9,"t":16.5,"u":24.8,"v":23.1,"w":34.3,"x":22.2,"y":23.9,"z":21.3,"ó":25.4}};
+const STRIP = {w:726, h:60, left:.46, top:.098, bottom:.022}, TILE = {w:242, h:20};       // a name's place on the card, and its size when compared
+async function loadSkins(version) {
+  const raw = await getJson(`${DDRAGON}/cdn/${version}/data/en_US/championFull.json`), out = [];
+  // color variants of a skin name the skin they belong to; the loading screen shows that skin's name
+  for (const c of Object.values(raw.data)) for (const s of c.skins ?? []) if (!("parentSkin" in s)) out.push([s.name === "default" ? c.name : s.name, +c.key]);
+  return out;
+}
+let nameBank = null;
+const allNames = () => nameBank ??= drawNames().catch(e => { nameBank = null; throw e; });
+async function drawNames() {
+  const [list, face] = await Promise.all([pull("skins", patches[0], loadSkins), new FontFace(LETTERS.font, `url(data:font/woff2;base64,${LETTERS.data})`).load()]);
+  if (!list?.length) throw new Error("Could not load the skin names from Riot.");
+  document.fonts.add(face);
+  const {w, h} = TILE, rows = 128, canvas = make("canvas", {width:w, height:h * rows}), c = canvas.getContext("2d", {willReadFrequently:true}), font = `${LETTERS.size}px ${LETTERS.font}`, k = w / STRIP.w, letters = new Map(), bank = [];
+  c.font = font;
+  const letter = l => {
+    if (!letters.has(l)) { const m = c.measureText(l); letters.set(l, {width:l === " " ? LETTERS.space : LETTERS.width[l] ?? m.width * 1.06, shift:(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2}); }
+    return letters.get(l);
+  };
+  for (let from = 0; from < list.length; from += rows) {
+    const part = list.slice(from, from + rows);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, w, h * rows); c.fillStyle = "#fff"; c.font = font;
+    const words = part.map(([name], i) => {
+      c.setTransform(k, 0, 0, k, 0, i * h);
+      let x = (STRIP.w - [...name].reduce((s, l) => s + letter(l).width, 0)) / 2, start = x; const spans = [];
+      for (const l of name + " ") {
+        const {width, shift} = letter(l);
+        if (l === " ") { if (x > start) spans.push([Math.max(0, Math.floor(start * k) - 1), Math.min(w, Math.ceil(x * k) + 1)]); start = x + width; }
+        else c.fillText(l, x + width / 2 - shift, LETTERS.line);
+        x += width;
+      }
+      return spans;
+    });
+    const {data} = c.getImageData(0, 0, w, h * part.length);
+    part.forEach(([name, key], i) => {
+      const ink = new Uint8Array(w * h); for (let p = 0, q = i * w * h * 4; p < ink.length; p++, q += 4) ink[p] = data[q];
+      bank.push({name, key, ink, words:words[i], coarse:centered(halve(ink))});
+    });
+    await pause();
+  }
+  return bank;
+}
+const halve = ink => { const {w, h} = TILE, out = new Float32Array(w * h / 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[(y >> 1) * (w >> 1) + (x >> 1)] += ink[y * w + x]; return out; };
+// Minus the average and at length 1, so that a product of two is their likeness.
+function centered(v) { let s = 0, n = 0; for (const x of v) s += x; s /= v.length; for (const x of v) n += (x - s) ** 2; n = Math.sqrt(n) || 1; return Float32Array.from(v, x => (x - s) / n); }
+// The lettering in a strip: what is brighter than its surroundings and thin, so that artwork behind it does not matter.
+function lettering(source, x, y, gap, wide = gap) {
+  const {w, h} = STRIP, canvas = make("canvas", {width:w, height:h}), c = canvas.getContext("2d", {willReadFrequently:true}), n = w * h;
+  c.imageSmoothingQuality = "high"; c.drawImage(source, x - STRIP.left * wide, y - STRIP.top * gap, 2 * STRIP.left * wide, (STRIP.top - STRIP.bottom) * gap, 0, 0, w, h);
+  const {data} = c.getImageData(0, 0, w, h); let a = new Float32Array(n), b = new Float32Array(n);
+  for (let i = 0; i < n; i++) a[i] = Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+  const along = (from, to, step, count, lines, hop, f) => { for (let l = 0; l < lines; l++) for (let i = 0; i < count; i++) to[l * hop + i * step] = f(from, l * hop, i, step, count); };
+  const blur = (v, o, i, s, m) => .22 * v[o + Math.max(0, i - 1) * s] + .56 * v[o + i * s] + .22 * v[o + Math.min(m - 1, i + 1) * s];
+  const edge = pick => (v, o, i, s, m) => { let e = v[o + i * s]; for (let j = Math.max(0, i - 6), z = Math.min(m - 1, i + 6); j <= z; j++) e = pick(e, v[o + j * s]); return e; };
+  const both = (from, f) => { const t = new Float32Array(n), out = new Float32Array(n); along(from, t, 1, w, h, w, f); along(t, out, w, h, w, 1, f); return out; };
+  a = both(a, blur);
+  b = both(both(a, edge((p, q) => p < q ? p : q)), edge((p, q) => p > q ? p : q));
+  const out = new Float32Array(TILE.w * TILE.h);
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const d = a[v * w + u] - b[v * w + u]; out[(v / 3 | 0) * TILE.w + (u / 3 | 0)] += d > 130 ? 130 : d; }
+  return out;
+}
+function readName(ink, bank) {
+  const {w, h} = TILE, cw = w >> 1, ch = h >> 1, coarse = centered(halve(ink));
+  // all names roughly, then the likeliest closely: as a whole, word by word, and the last word once more, because it tells skins of one series apart
+  const first = bank.map(b => { let high = -1; for (let d = -2; d <= 2; d++) { let s = 0; for (let y = 0; y < ch; y++) for (let x = Math.max(0, -d), to = Math.min(cw, cw - d), i = y * cw; x < to; x++) s += b.coarse[i + x] * coarse[i + x + d]; if (s > high) high = s; } return high; });
+  const likely = [...first.keys()].sort((p, q) => first[q] - first[p]).slice(0, 90);
+  const fit = (b, u, v, tall) => {
+    let high = -1, n = (v - u) * h, sq = 0, qq = 0;
+    for (let y = 0; y < h; y++) for (let x = u; x < v; x++) { const q = b.ink[y * w + x]; sq += q; qq += q * q; }
+    const dq = Math.sqrt(qq - sq * sq / n) || 1;
+    for (let dy = -tall; dy <= tall; dy++) for (let dx = -3; dx <= 3; dx++) {
+      let sp = 0, pp = 0, pq = 0;
+      for (let y = Math.max(0, -dy), to = Math.min(h, h - dy); y < to; y++) for (let x = Math.max(u, -dx), end = Math.min(v, w - dx), i = y * w, j = (y + dy) * w + dx; x < end; x++) { const p = ink[j + x]; sp += p; pp += p * p; pq += p * b.ink[i + x]; }
+      const s = (pq - sp * sq / n) / (Math.sqrt(pp - sp * sp / n) * dq || 1);
+      if (s > high) high = s;
+    }
+    return high;
+  };
+  const scored = likely.map(i => { const b = bank[i], words = b.words.map(([u, v]) => fit(b, u, v, 1)); return {b, last:words.at(-1), least:Math.min(...words), score:.4 * fit(b, 0, w, 0) + .3 * words.reduce((s, x) => s + x, 0) / words.length + .3 * words.at(-1)}; }).sort((p, q) => q.score - p.score);
+  const top = scored[0], next = scored.find(s => s.b.key !== top.b.key);
+  return {name:top.b.name, key:top.b.key, last:top.last, least:top.least, score:top.score, lead:top.score - (next?.score ?? 0)};
+}
+// The player's own name is gold, the others are ivory.
+function goldName(source, x, y, gap) {
+  const {data} = crop(source, x - .36 * gap, y + .165 * gap, .72 * gap, .075 * gap, 288, 30); let gold = 0, ivory = 0, peak = 0;
+  for (let i = 0; i < data.length; i += 4) peak = Math.max(peak, data[i]);
+  const k = 240 / Math.max(90, peak);        // dark pictures count the same
+  for (let i = 0; i < data.length; i += 4) { const r = data[i] * k, g = data[i + 1] * k, b = data[i + 2] * k; if (r > 140 && g > 85 && r - b > 75 && r - g < 110) gold++; else if (Math.min(r, g, b) > 120) ivory++; }
+  return gold / (gold + ivory + 40);
+}
+function crop(source, x, y, w, h, cw, ch) { const canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d", {willReadFrequently:true}); c.imageSmoothingQuality = "high"; c.drawImage(source, x, y, w, h, 0, 0, cw, ch); return c.getImageData(0, 0, cw, ch); }
+// Smite marks the jungler: how much either of the two spells looks like it.
+let smiteLook = null;
+const smiteIcon = () => smiteLook ??= (async () => {
+  const response = await fetch(`${DDRAGON}/cdn/${patches[0]}/img/spell/SummonerSmite.png`);
+  if (!response.ok) throw new Error("no icon");
+  const icon = await createImageBitmap(await response.blob()), m = icon.width * .08;
+  return centered(colors(crop(icon, m, m, icon.width - 2 * m, icon.height - 2 * m, 12, 12).data));
+})().catch(() => { smiteLook = null; return null; });
+const colors = data => { const out = []; for (let i = 0; i < data.length; i += 4) out.push(data[i], data[i + 1], data[i + 2]); return out; };
+function smiteIn(source, x, y, gap, icon) {
+  let high = -1; const s = .078 * gap;
+  for (const at of [.2235, .3345]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const look = centered(colors(crop(source, x + at * gap - s / 2 + dx * .006 * gap, y + .0775 * gap - s / 2 + dy * .006 * gap, s, s, 12, 12).data)); let v = 0;
+    for (let i = 0; i < look.length; i++) v += look[i] * icon[i];
+    if (v > high) high = v;
+  }
+  return high;
+}
+// A name counts when it fits about as well as the other names in the same picture. A skin that is missing from Riot's list fits worse:
+// better an empty place than a wrong champion.
+const NAMED = {score:.6, last:.6, least:.56, lead:.012, below:.085, ahead:.06};
+/* A card can be turned over in the game, by a click. Its other side shows mastery and level but not the champion, so that place
+   stays empty. It is told by the missing bracket, and its role is still known from its position. */
+async function readLoading(source, W, H) {
+  const cards = await findCards(source, W, H);
+  if (!cards) return null;
+  const [bank, icon] = await Promise.all([allNames(), smiteIcon()]), rows = [], usual = Math.max(...cards.has.flat()) * .3;
+  for (let r = 0; r < 2; r++) {
+    const row = [];
+    for (let i = 0; i < 5; i++) {
+      const x = cards.left + i * cards.wide, y = cards.y + r * CARDS.rows * cards.gap, turned = cards.has[r][i] < usual;
+      const blank = {name:"", key:null, score:0, lead:0, last:0, least:0}, n = turned ? blank : readName(lettering(source, x, y, cards.gap, cards.wide), bank);
+      row.push({...n, turned, picking:false, gold:goldName(source, x, y, cards.gap), smite:icon && !turned ? smiteIn(source, x, y, cards.gap, icon) : 0});
+      await pause();
+    }
+    rows.push(row);
+  }
+  const all = rows.flat(), scores = all.filter(p => !p.turned).map(p => p.score).sort((a, b) => a - b), middle = scores[scores.length >> 1] ?? 0;
+  for (const p of all) if (p.score < Math.max(NAMED.score, middle - (p.lead >= NAMED.ahead ? 1.6 : 1) * NAMED.below) || p.last < NAMED.last || p.least < NAMED.least || p.lead < NAMED.lead) p.key = null;
+  const count = all.filter(p => p.key).length;
+  if (count < 3) return null;
+  const gold = all.map(p => p.gold), high = Math.max(...gold), next = [...gold].sort((a, b) => b - a)[1], me = high > .3 && high > next + .15 ? gold.indexOf(high) : -1;
+  const mine = me < 0 ? 0 : me / 5 | 0;
+  setTimeout(() => { nameBank = null; }, 3e5);        // some 20 MB, not needed for long
+  return {screen:"loading", win:{x:cards.left, y:cards.y, w:cards.wide}, count, you:me < 0 ? -1 : me % 5, ally:rows[mine], enemy:rows[1 - mine]};
 }
 
 // ------------------------------------------------------------ team draft: who plays where
@@ -1571,6 +1810,35 @@ function fillSlot(champion) {
 }
 
 let readingNumber = 0;
+// What is missing from a loading screen, and what to do about it.
+function missingNote(read) {
+  const all = [...read.ally, ...read.enemy], turned = all.filter(p => p.turned).length, unread = all.filter(p => !p.turned && !p.key).length, one = turned + unread === 1;
+  if (!turned && !unread) return "";
+  return [turned ? `${turned === 1 ? "1 card shows its stats side" : turned + " cards show their stats side"}, which does not name the champion. Click ${turned === 1 ? "it" : "them"} in the game to turn ${turned === 1 ? "it" : "them"} back and capture again, or press the empty ${one ? "place" : "places"} above to add ${one ? "the champion" : "the champions"}.` : "",
+    unread ? `${plural(unread, "name")} could not be read.${turned ? "" : ` Press the empty ${one ? "place" : "places"} above to add ${one ? "the champion" : "the champions"}.`}` : ""].filter(Boolean).join(" ");
+}
+/* The loading screen lists each team by role: top, jungle, mid, bottom, support. Smite checks that. When a team's only Smite is
+   somewhere else, as in modes without roles, the roles are worked out from where the champions are usually played instead. */
+function fillFromLoading(read, ranking) {
+  let rows = [read.ally, read.enemy], me = read.you;
+  if (me < 0) {        // no name in gold: the champion filled in above, if it is there
+    const own = findChampion($("d-champion").value)?.key, row = rows.findIndex(r => r.some(p => p.key === own));
+    if (own && row >= 0) { if (row) rows = rows.reverse(); me = rows[0].findIndex(p => p.key === own); }
+  }
+  let you = null, ordered = true;
+  for (const [n, side] of ["ally", "enemy"].entries()) {
+    const row = rows[n], smites = row.filter(p => p.smite > .8).length, listed = smites !== 1 || row[1].smite > .8;
+    let roles = ROLES.map(r => r.file);
+    if (!listed) {
+      const known = row.map((p, i) => ({...p, i})).filter((p, i, all) => p.key && all.findIndex(q => q.key === p.key) === i), placed = placeRoles(known.map(p => p.key), ranking, known.map(p => ({jungle:p.smite > .8 ? 1 : 0})));
+      roles = row.map(() => null); known.forEach((p, k) => { roles[p.i] = placed[k].role; if (placed[k].sure < .9) draft.notes[p.key] = "role"; });
+      ordered = false;
+    }
+    row.forEach((p, i) => { if (p.key && roles[i] && !Object.values(draft[side]).includes(p.key)) { draft[side][roles[i]] = p.key; if (n === 0 && i === me) you = roles[i]; } });
+  }
+  draft.guess = !ordered;
+  return you;
+}
 async function takePicture(file, shared = false) {      // a picture file, or the canvas of a shared window
   const mine = ++readingNumber, began = performance.now();
   lastRead = null;
@@ -1583,15 +1851,15 @@ async function takePicture(file, shared = false) {      // a picture file, or th
     let bitmap;
     try { bitmap = await createImageBitmap(file); } catch (e) { throw new Error("That file is not a picture this browser can open."); }
     const [read, ranking] = await Promise.all([readScreenshot(bitmap, bitmap.width, bitmap.height), rolesPlayed().catch(() => ({}))]);
-    lastRead = {from:shared ? "capture" : "picture", size:[bitmap.width, bitmap.height], ms:Math.round(performance.now() - began), found:!!read, seen:fewSeen, ...(read && {window:read.win, you:read.you, ...Object.fromEntries(["ally", "enemy"].map(side => [side, read[side].map(p => ({
-      name:p.key ? nameOf(p.key) : null, score:+p.score.toFixed(3), lead:+p.lead.toFixed(3), picking:p.picking, ...(p.roles && {gold:+p.gold.toFixed(2), roles:Object.fromEntries(Object.entries(p.roles).map(([r, v]) => [r, +v.toFixed(2)]))})}))]))})};
+    lastRead = {from:shared ? "capture" : "picture", screen:read?.screen ?? "champion select", size:[bitmap.width, bitmap.height], ms:Math.round(performance.now() - began), found:!!read, seen:fewSeen, ...(read && {window:read.win, you:read.you, ...Object.fromEntries(["ally", "enemy"].map(side => [side, read[side].map(p => ({
+      name:p.key ? nameOf(p.key) : null, ...(p.turned && {turned:true}), ...(p.name && {text:p.name, last:+p.last.toFixed(3), least:+p.least.toFixed(3), smite:+p.smite.toFixed(2), gold:+p.gold.toFixed(2)}), score:+p.score.toFixed(3), lead:+p.lead.toFixed(3), picking:p.picking, ...(p.roles && {gold:+p.gold.toFixed(2), roles:Object.fromEntries(Object.entries(p.roles).map(([r, v]) => [r, +v.toFixed(2)]))})}))]))})};
     if (mine !== readingNumber) return;
     if (!read) throw new Error(fewSeen ? `Only ${plural(fewSeen, "champion")} could be made out. Champion select may have just started, so try again once at least three champions are showing.`
-      : shared ? "That window is not showing champion select. If you chose the League client, wait until champion select is open, then press Capture champ select again. If you chose another window, pick League of Legends this time."
-      : "Could not find champion select in that picture. Use a screenshot of the whole League client window.");
+      : shared ? "That window shows neither champion select nor the loading screen. Choose the League client during champion select, or the game itself while it loads, then press Capture Teams again."
+      : "Could not find champion select or the loading screen in that picture. Use a screenshot of the whole window.");
     Object.assign(draft, {on:true, guess:true, ally:{}, enemy:{}, notes:{}}); slot = null;
     let you = null;
-    for (const side of ["ally", "enemy"]) {
+    for (const side of read.screen === "loading" ? [] : ["ally", "enemy"]) {
       const seen = read[side].map((p, i) => ({...p, i})).filter((p, i, all) => p.key && all.findIndex(q => q.key === p.key) === i);
       for (const [n, p] of placeRoles(seen.map(s => s.key), ranking, side === "ally" ? seen.map(s => s.roles) : []).entries()) {
         draft[side][p.role] = p.key;
@@ -1599,11 +1867,15 @@ async function takePicture(file, shared = false) {      // a picture file, or th
         if (side === "ally" && seen[n].i === read.you) you = p.role;
       }
     }
+    if (read.screen === "loading") you = fillFromLoading(read, ranking);
     draft.you = you ?? roleOf("d").file;
-    if (!you) delete draft.ally[draft.you];
+    if (!you && read.screen !== "loading") delete draft.ally[draft.you];
     formFromDraft(); drawDraft(); saveSettings(); reveal("draft");
     const count = Object.keys(draft.ally).length + Object.keys(draft.enemy).length;
-    if (you) await getBuild(); else say("builds", `Found ${plural(count, "champion")}, but not which one is you. Tap your role above and add your champion.`, true);
+    if (you) {
+      await getBuild();
+      if (read.screen === "loading" && count < 10 && mine === readingNumber && !notes.builds?.[1]) say("builds", missingNote(read));
+    } else say("builds", `Found ${plural(count, "champion")}, but not which one is you. ${read.screen === "loading" ? (missingNote(read) + " Then press your champion and This is me.").trim().replace(/^Then p/, "P") : "Tap your role above and add your champion."}`, true);
   } catch (e) { if (mine === readingNumber) say("builds", e.message, true); }
 }
 const pictureIn = list => [...(list ?? [])].find(f => f.type.startsWith("image/"));
@@ -1617,7 +1889,7 @@ addEventListener("drop", e => {
   const f = pictureIn(e.dataTransfer.files);
   if (f) takePicture(f); else { openTab("builds"); say("builds", "That file is not a picture.", true); }
 });
-// ---- "Capture champ select": the browser asks which window to share, one picture is taken, and sharing ends at once.
+// ---- "Capture Teams": the browser asks which window to share, one picture is taken, and sharing ends at once.
 const canCapture = !!navigator.mediaDevices?.getDisplayMedia && !matchMedia("(hover:none) and (pointer:coarse)").matches;
 $("d-capture").hidden = !canCapture;
 async function captureWindow() {
@@ -1644,13 +1916,13 @@ async function captureWindow() {
       return canvas;
     }
     note("capture failed", seen ? "blank" : "no picture", track.readyState);
-    throw new Error((seen ? "The window you shared came out blank." : "No picture came from the window you shared.") + " Make sure the League client is open on your screen and not minimized, then try again. You can also paste a screenshot with Ctrl+V.");
+    throw new Error((seen ? "The window you shared came out blank." : "No picture came from the window you shared.") + " Make sure League of Legends is open on your screen and not minimized, then try again. You can also paste a screenshot with Ctrl+V.");
   } finally { stream.getTracks().forEach(t => t.stop()); video.srcObject = null; }
 }
 $("d-capture").onclick = async () => {
   const button = $("d-capture");
   button.disabled = true;
-  say("builds", "Choose the League of Legends client window in the box your browser opened\u2026");
+  say("builds", "Choose the League client, or the game itself while it loads, in the box your browser opened\u2026");
   try {
     const shot = captureWindow();        // first of all: the browser only allows this right after a click
     warmUp();
@@ -1658,7 +1930,7 @@ $("d-capture").onclick = async () => {
   }
   catch (e) {
     note("capture", e.name, e.message);
-    say("builds", e.name === "NotAllowedError" ? "No window was shared. If League of Legends was not in the list, open the client, make sure it is not minimized, and press Capture champ select again."
+    say("builds", e.name === "NotAllowedError" ? "No window was shared. If League of Legends was not in the list, open the client or the game, make sure it is not minimized, and press Capture Teams again."
       : e.name === "Error" ? e.message : "Your browser could not share a window. Paste a screenshot with Ctrl+V instead.", true);
   } finally { button.disabled = false; }
 };
@@ -2099,7 +2371,7 @@ function planCard(plan, build, item, moved) {
 // ------------------------------------------------------------ the report
 /* A text file that says what the page read, looked up and decided, to find out later why it gave the advice it gave.
    It is made only when "Save report" is pressed, holds no names or accounts, and goes nowhere but to a download. */
-const VERSION = "2026-12-29";
+const VERSION = "2027-01-01";
 function saveReport() {
   const role = roleOf("d"), rank = rankOf("d"), who = key => key ? nameOf(+key) : null, side = s => Object.fromEntries(ROLES.map(r => [r.name, who(draft[s][r.file])]));
   const report = {page:{version:VERSION, saved:new Date().toISOString(), address:location.protocol === "file:" ? "opened as a file" : location.origin + location.pathname, browser:navigator.userAgent, window:[innerWidth, innerHeight, devicePixelRatio], glass:["live", "blurred once", "tint"][glassLevel], patches},
@@ -2130,7 +2402,7 @@ function saveReport() {
   link.download = `rift-helper-report-${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}.txt`;
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  say("builds", "Report saved as " + link.download + ". Send it together with your champion select screenshot.");
+  say("builds", "Report saved as " + link.download + ". Send it together with your screenshot.");
 }
 $("d-report").onclick = saveReport;
 
@@ -2195,6 +2467,111 @@ async function setGlass(level) {
   let kept = null;
   try { kept = JSON.parse(localStorage.getItem(GLASS)); } catch (e) {}
   if ((kept?.level === 1 || kept?.level === 2) && Date.now() - kept.at < 14 * 864e5 && kept.at <= Date.now()) setGlass(kept.level);
+}
+
+// ------------------------------------------------------------ help popovers
+/* One popover for the whole page. It opens after a short rest on a button with the mouse, at once with the keyboard or on a
+   question mark, and with a long press on a touch screen. Texts are listed here; anything else with a title shows that. */
+const PICTURES = {
+  lobby:'<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="41" rx="7"/><g class="ours"><circle cx="11" cy="10" r="3"/><circle cx="11" cy="18" r="3"/><circle cx="11" cy="26" r="3"/><circle cx="11" cy="34" r="3"/></g><g class="theirs"><circle cx="53" cy="10" r="3"/><circle cx="53" cy="18" r="3"/><circle cx="53" cy="26" r="3"/><circle cx="53" cy="34" r="3"/></g><rect class="soft" x="21" y="9" width="22" height="26" rx="4"/></svg>',
+  loading:'<svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1.500" y="1.500" width="61" height="41" rx="7"/><g class="ours"><rect x="8" y="6" width="7.500" height="14" rx="2"/><rect x="18" y="6" width="7.500" height="14" rx="2"/><rect x="28.200" y="6" width="7.500" height="14" rx="2"/><rect x="38.500" y="6" width="7.500" height="14" rx="2"/><rect x="48.500" y="6" width="7.500" height="14" rx="2"/></g><g class="theirs"><rect x="8" y="24" width="7.500" height="14" rx="2"/><rect x="18" y="24" width="7.500" height="14" rx="2"/><rect x="28.200" y="24" width="7.500" height="14" rx="2"/><rect x="38.500" y="24" width="7.500" height="14" rx="2"/><rect x="48.500" y="24" width="7.500" height="14" rx="2"/></g></svg>'};
+const SCREENS = [["lobby", "Champion select", "Share the League client. Best once most champions are locked in."], ["loading", "Loading screen", "Share the game itself while it loads. Skins are fine. A card turned to its stats side cannot be read, so click it back first."]];
+const SHOTS = [["lobby", "Champion select", "A screenshot of the League client. Best once most champions are locked in."], ["loading", "Loading screen", "A screenshot of the game while it loads. Skins are fine. A card turned to its stats side cannot be read, so click it back first."]];
+const HELP = [
+  ["#d-capture, .help-dot", "Capture Teams", "Takes one picture of the League window you choose and fills in both teams from it.", SCREENS, "Your browser asks which window to share every time. Sharing stops right after the picture, which never leaves your computer. If the game runs in full screen, press Print Screen instead, then Ctrl+V here."],
+  ["#d-shot, .help-dot.for-shot", "Upload screenshot", "Fills in both teams from a screenshot you already have.", SHOTS, "Use the whole window, not a small part of it. The picture is read on this device and sent nowhere."],
+  ["#d-teams", "Enter teams by hand", "Opens both teams empty, so you can add the champions yourself. The build is then fitted to the enemy team."],
+  ["#generate", "Get build", "Finds the runes, spells and items that players of your champion use most, for the lane opponent and teams you filled in."],
+  ["#d-report", "Save report", "Downloads a text file with what this page read, looked up and decided. Send it along when a build or a screenshot looks wrong. It holds no player names."],
+  ["#draft-close", "Remove teams", "Takes both teams away and goes back to the plain build for your champion."],
+  ["#draft-me", "This is me", "Marks this champion as yours. The build follows it."],
+  ["#draft-clear", "Clear", "Empties this place on the team."],
+  [".slot-button.empty", "Empty place", "Press to add the champion who plays this role."],
+  [".slot-button", "Change or swap", "Press to change this champion. To trade the roles of two champions on one team, press one and then the other."],
+  [".how summary", "How this build was chosen", "Shows the steps: the lane matchup, each first item against the whole enemy team, the later items and a last check."],
+  ["#tab-counters", "Counters", "The champions that do best against yours in a role, from real ranked games."],
+  ["#tab-best", "Best win rates", "The strongest champions in a lane right now, for any rank."],
+  ["#tab-builds", "Recommended Builds", "Runes, spells and items for your champion, also fitted to the enemy team from a screenshot."],
+  ["#find", "Find counters", "Looks up every opponent of your champion in this role and ranks them."],
+  ["#favorites", "Favorites", "Your starred champions, for a quick lookup without typing."],
+  ["#c-star", el => el.getAttribute("aria-pressed") === "true" ? "Remove from favorites" : "Add to favorites", "Favorites keep a champion together with its role. They are saved in this browser."],
+  ["#c-builds", "Show Recommended Builds", "Opens the build for this champion and role."],
+  ["#refresh", "Refresh", "Loads the win rates for the lane, rank and patch you picked."],
+  [".more-button", "Filters and sort", "Shows or hides the filters and the order of the list."],
+  [".order", "Order", "Turns the list around, for example from highest first to lowest first."],
+  [".clear", "Clear", "Empties this box."],
+  ["th button", el => el.textContent.trim(), el => (el.dataset.hint ? el.dataset.hint.replace(/([^.!?])$/, "$1.") + " " : "") + "Press to sort by this column, and again to turn the order around."],
+  ["button.who", el => el.textContent.trim(), el => { const row = el.closest("tr"); return row.title || row.dataset.hint || "Opens this champion."; }],
+  [".tile .star", "Remove from favorites", "Takes this champion and role off your list."],
+  [".tile .open", "Open this favorite", "Looks up the counters for this champion and role."],
+  ["#c-roles label, #d-roles label", el => el.textContent.trim(), "The role your champion plays. Numbers and builds differ from role to role."],
+  ["#b-roles label", el => el.textContent.trim(), "Shows the best champions of this lane."]];
+{
+  const SHOWN = "button, summary, .roles label, [role=tab], [title], [data-hint]", box = make("div", {id:"help", className:"help", role:"tooltip", hidden:true});
+  document.body.append(box);
+  let target = null, timer = 0, pressed = false, held = null;
+  // the help for an element: [title, text, screens, footnote]
+  const helpFor = el => {
+    if (el.title) { el.dataset.hint = el.title; el.removeAttribute("title"); }        // no second, plain hint from the browser
+    const own = el.matches(".help-dot.for-shot") ? HELP[1] : HELP.find(([where]) => el.matches(where));
+    if (own) return [typeof own[1] === "function" ? own[1](el) : own[1], ...own.slice(2).map(x => typeof x === "function" ? x(el) : x)];
+    return el.dataset.hint ? ["", el.dataset.hint] : null;
+  };
+  const hide = () => { clearTimeout(timer); if (!target) return; target.removeAttribute("aria-describedby"); target = null; box.classList.remove("open"); box.hidden = true; };
+  function show(el) {
+    const help = el.isConnected && helpFor(el);
+    clearTimeout(timer);
+    if (!help) return hide();
+    if (target && target !== el) target.removeAttribute("aria-describedby");
+    const [title, text, screens, foot] = help;
+    target = el; el.setAttribute("aria-describedby", "help");
+    box.replaceChildren(make("i", {className:"tip"}), ...(title ? [make("b", {textContent:title})] : []), make("p", {textContent:text}),
+      ...(screens ?? []).map(([picture, name, how]) => { const row = make("div", {className:"screen"}); row.innerHTML = PICTURES[picture]; row.append(make("div", {}, make("strong", {textContent:name}), make("span", {textContent:how}))); return row; }),
+      ...(foot ? [make("p", {className:"foot", textContent:foot})] : []));
+    box.classList.toggle("wide", !!screens); box.classList.remove("open"); box.hidden = false;
+    // below the button, or above where there is more room; never off the screen
+    const own = el.getBoundingClientRect(), whole = (el.matches(".help-dot") ? el.parentElement : el).getBoundingClientRect(), r = {left:own.left, width:own.width, top:Math.min(own.top, whole.top), bottom:whole.bottom}, w = box.offsetWidth, h = box.offsetHeight, W = page.clientWidth, H = innerHeight, gap = 12, below = H - r.bottom - gap, up = below < h + 8 && r.top - gap > below;
+    const middle = r.left + r.width / 2, left = Math.max(10, Math.min(W - w - 10, middle - w / 2)), top = Math.max(8, Math.min(H - h - 8, up ? r.top - gap - h : r.bottom + gap));
+    Object.assign(box.style, {left:left + "px", top:top + "px"});
+    box.style.setProperty("--at", Math.max(20, Math.min(w - 20, middle - left)) + "px");
+    box.classList.toggle("up", up);
+    box.classList.toggle("loose", up ? top + h > r.top : top < r.bottom);        // no room for the arrow
+    requestAnimationFrame(() => target === el && box.classList.add("open"));
+  }
+  const near = e => e.target instanceof Element ? e.target.closest(SHOWN) : null;
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;
+    if (box.contains(e.target)) { clearTimeout(timer); return; }        // the mouse may move onto the popover
+    const el = near(e);
+    if (el === target && el) { clearTimeout(timer); return; }
+    clearTimeout(timer);
+    if (!el || e.buttons) { if (target) timer = setTimeout(hide, 140); return; }
+    helpFor(el);        // takes the plain hint away in time
+    timer = setTimeout(show, el.matches(".help-dot") ? 60 : target ? 160 : 550, el);
+  });
+  page.addEventListener("pointerleave", e => { if (e.pointerType === "touch") return; clearTimeout(timer); timer = setTimeout(hide, 140); });
+  document.addEventListener("focusin", e => { const el = near(e); if (el && e.target === el && el.matches(":focus-visible") && !pressed) show(el); else if (target && !held && el !== target && !box.contains(e.target)) hide(); });
+  document.addEventListener("focusout", e => { if (e.target === target) hide(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && target) { hide(); e.stopPropagation(); } else if (e.key !== "Tab" && e.key !== "Shift") hide(); }, true);
+  // pressing a button is an answer: the help goes, except on a question mark, which opens it
+  document.addEventListener("pointerdown", e => {
+    pressed = true; setTimeout(() => pressed = false);
+    const el = near(e);
+    if (box.contains(e.target) || el?.matches(".help-dot")) return;
+    hide();
+    if (e.pointerType === "touch" && el) timer = setTimeout(() => { show(el); if (target === el) { held = el; navigator.vibrate?.(8); } }, 520);
+  }, true);
+  for (const end of ["pointerup", "pointercancel"]) document.addEventListener(end, e => { if (e.pointerType === "touch" && !held && !near(e)?.matches(".help-dot")) clearTimeout(timer); }, true);
+  document.addEventListener("pointermove", e => { if (e.pointerType === "touch" && !held && Math.hypot(e.movementX, e.movementY) > 6) clearTimeout(timer); }, true);
+  document.addEventListener("click", e => {
+    const dot = e.target instanceof Element && e.target.closest(".help-dot");
+    if (held) { const was = held; held = null; if (was.contains(e.target)) { e.preventDefault(); e.stopPropagation(); return; } }        // a long press only shows the help
+    if (!dot) return;
+    e.preventDefault(); e.stopPropagation();
+    if (target === dot && dot.dataset.stay) { delete dot.dataset.stay; hide(); } else { show(dot); dot.dataset.stay = "1"; }
+  }, true);
+  document.addEventListener("contextmenu", e => { if (held || e.pointerType === "touch" && near(e)) e.preventDefault(); });
+  for (const moved of ["scroll", "resize"]) addEventListener(moved, hide, {capture:true, passive:true});
 }
 
 // ------------------------------------------------------------ glass
