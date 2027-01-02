@@ -271,6 +271,17 @@ body.dropping::after { content:"Drop the screenshot anywhere"; position:fixed; i
   .list td.rate { font-size:15px; margin-left:-10px; }
   .list td, .list td:first-child, .list td:last-child { font-size:11.500px; } .list td[data-label]::before { font-size:11px; } .tabs button { font-size:11.500px; padding:5px 2px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+/* one champion on the Champion Win Rates tab */
+.found-card { margin:0 24px 14px; padding:14px 16px; border-radius:22px; background:var(--well); box-shadow:inset 0 0 0 1px var(--hair); flex:none; display:flex; align-items:center; gap:14px 22px; flex-wrap:wrap; } .found-card[hidden] { display:none; }
+.found-card .who { display:flex; align-items:center; gap:14px; flex:1 1 340px; min-width:0; padding:0; } .found-card img { width:58px; height:58px; border-radius:17px; background:var(--well); flex:none; } .found-card .about { flex:1; min-width:0; }
+.found-card h2 { font-size:16px; font-weight:680; margin:0; } .found-card p { margin:1px 0 0; font-weight:400; } .found-card .big { font-size:19px; font-weight:750; } .found-card .small { color:var(--muted); font-size:13px; } .found-card .quiet { flex:none; }
+.lanes { display:grid; grid-template-columns:repeat(5,minmax(78px,1fr)); gap:8px; flex:1 1 430px; }
+.lane { min-width:0; display:grid; gap:1px; justify-items:center; padding:8px 6px; border:0; border-radius:15px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px var(--hair); color:inherit; font:inherit; font-size:13px; cursor:pointer; transition:background .15s; } .lane b { font-size:15px; font-weight:700; } .lane span, .lane small { color:var(--muted); } .lane small { font-size:12px; }
+.lane:hover:enabled { background:rgba(255,255,255,.14); } .lane[aria-pressed=true] { background:rgba(255,255,255,.17); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5); } .lane[aria-pressed=true] span { color:#fff; } .lane:disabled { opacity:.45; cursor:default; }
+tr.found { background:rgba(110,168,255,.2); } tr.found td:first-child { box-shadow:inset 3px 0 0 #6ea8ff; }
+@media (max-width:760px) { .found-card { margin:0 14px 14px; padding:13px; } .found-card .who { flex:1 1 100%; flex-wrap:wrap; } .found-card .quiet { width:100%; height:46px; } .lanes { flex:1 1 100%; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; } .lane { padding:8px 2px; font-size:12px; } .lane b { font-size:14px; } .lane small { font-size:11px; } #b-found { scroll-margin-top:12px; } tr.found { box-shadow:inset 3px 0 0 #6ea8ff; } tr.found td:first-child { box-shadow:none; } }
+@media (max-width:370px) { .lanes { gap:4px; } .lane small { max-width:100%; font-size:10.5px; } .lane { padding:8px 0; } .lane span { font-size:11px; } }
+@media (pointer:coarse) { .found-card .quiet { min-height:44px; } }
 /* help */
 .helped { position:relative; display:inline-flex; } .helped:has(> [hidden]) { display:none; } .helped > button:first-child { flex:1; }
 .helped > button.help-dot { position:absolute; top:-12px; right:-11px; flex:none; width:30px; min-width:0; height:30px; padding:0; margin:0; border:0; border-radius:50%; display:grid; place-items:center; font-weight:750; font-size:12.5px; line-height:1; color:#0a1530; cursor:help;
@@ -319,7 +330,7 @@ button, summary, .roles label { -webkit-touch-callout:none; }
 <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7h6l7 9-7 9H5l7-9z" fill="#4d9bff"/><path d="M27 7h-5l-4.500 6L20 16l-2.500 3 4.500 6h5l-7-9z" fill="#ff6b6b"/></svg>Rift Helper</p>
 <div class="tabs glass" role="tablist" aria-label="Sections" style="--n:3"><i class="thumb"></i>
   <button role="tab" id="tab-counters" aria-controls="counters" aria-selected="true">Counters</button>
-  <button role="tab" id="tab-best" aria-controls="best" aria-selected="false" tabindex="-1">Best win rates</button>
+  <button role="tab" id="tab-best" aria-controls="best" aria-selected="false" tabindex="-1">Champion Win Rates</button>
   <button role="tab" id="tab-builds" aria-controls="builds" aria-selected="false" tabindex="-1">Recommended Builds</button>
 </div>
 </header>
@@ -359,6 +370,7 @@ button, summary, .roles label { -webkit-touch-callout:none; }
 <section class="page" id="best" role="tabpanel" aria-labelledby="tab-best" hidden>
   <div class="controls glass">
     <div class="row">
+      <div class="field"><label for="b-champion">Champion (optional)</label><div class="picker" id="b-picker"><input class="input" id="b-champion" placeholder="Find a champion"></div></div>
       <fieldset class="field"><legend>Lane</legend><div class="roles" id="b-roles"></div></fieldset>
       <label class="field">Rank<select class="input" id="b-rank"></select></label>
       <label class="field">Patch<select class="input" id="b-patch"><option value="">Newest</option></select></label>
@@ -372,8 +384,9 @@ button, summary, .roles label { -webkit-touch-callout:none; }
     </div>
   </div>
   <div class="results glass">
-    <div class="heading"><h1 id="b-title">Best win rates by lane</h1>
+    <div class="heading"><h1 id="b-title">Champion win rates by lane</h1>
       <p id="b-sub">The champions that win most often in each lane.</p></div>
+    <section class="found-card" id="b-found" aria-label="The champion you searched for" aria-live="polite" hidden></section>
     <div class="scroll"><table class="list" id="b-table"><thead></thead><tbody></tbody></table></div>
   </div>
 </section>
@@ -501,14 +514,17 @@ function ensureChampions() {
 async function loadChampions() {
   for (const t of TABS) say(t, "Loading the champion list\u2026");
   try {
-    const seen = new Set(), found = [];
+    const seen = new Set(), found = [], listOf = v => getJson(`${DDRAGON}/cdn/${v}/data/en_US/champion.json`);
+    let last = null; try { last = localStorage.getItem("rift-helper-patch"); } catch (e) {}
+    const early = /^\d+\.\d+\.\d+$/.test(last) ? listOf(last).catch(() => null) : null;        // the patch of the last visit is nearly always still the newest
     for (const v of await getJson(DDRAGON + "/api/versions.json")) {
       if (!/^\d+\.\d+\.\d+$/.test(v) || seen.has(patchFile(v))) continue;
       seen.add(patchFile(v)); found.push(v);
       if (found.length === 4) break;
     }
     if (!found.length) throw new Error("Riot's patch list was empty. Try again later.");
-    const file = await getJson(`${DDRAGON}/cdn/${found[0]}/data/en_US/champion.json`);
+    const file = last === found[0] && await early || await listOf(found[0]);
+    try { localStorage.setItem("rift-helper-patch", found[0]); } catch (e) {}
     const list = Object.values(file.data).map(c => ({key:+c.key, id:c.id, name:c.name, image:c.image.full}))
       .sort((a, b) => a.name.localeCompare(b.name));
     patches = found; champions = list; byKey = new Map(list.map(c => [c.key, c]));
@@ -823,7 +839,7 @@ function resolve(tab, id, empty) {
   else say(tab, `No champion is called "${text}". Check the spelling.`, true);
 }
 // Turns a text field into a searchable champion list.
-function picker(id, picked) {
+function picker(id, picked, emptied) {
   const input = $(id), box = input.parentElement, menu = document.createElement("ul"), clear = document.createElement("button");
   let active = -1;
   Object.assign(menu, {className:"menu", id:id + "-menu", hidden:true}); menu.setAttribute("role", "listbox"); menu.setAttribute("aria-label", "Champions");
@@ -832,6 +848,7 @@ function picker(id, picked) {
   for (const [k, v] of [["role", "combobox"], ["aria-expanded", "false"], ["aria-controls", menu.id], ["aria-autocomplete", "list"]]) input.setAttribute(k, v);
   box.append(clear, menu);
   const mark = i => {
+    if (i < 0 && active < 0) return;        // nothing was marked
     active = i;
     [...menu.children].forEach((li, n) => { li.setAttribute("aria-selected", n === i); if (n === i) li.scrollIntoView({block:"nearest"}); });
     i < 0 ? input.removeAttribute("aria-activedescendant") : input.setAttribute("aria-activedescendant", menu.id + i);
@@ -854,7 +871,7 @@ function picker(id, picked) {
   };
   const choose = c => { input.value = c.name; clear.hidden = false; close(); picked(c); };
   input.addEventListener("filled", () => { clear.hidden = !input.value; close(); });
-  input.oninput = () => { clear.hidden = !input.value; input.value ? open() : close(); };
+  input.oninput = () => { clear.hidden = !input.value; if (input.value) open(); else { close(); emptied?.(); } };
   input.onclick = () => { if (menu.hidden) { input.select(); open(true); } };
   input.onblur = close;
   input.onkeydown = e => {
@@ -866,7 +883,7 @@ function picker(id, picked) {
     const n = menu.children.length;
     if (n) mark(e.key === "ArrowDown" ? (active + 1) % n : (active <= 0 ? n : active) - 1);
   };
-  clear.onclick = () => { input.value = ""; clear.hidden = true; input.focus(); if (id === "d-enemy" && shownBuild?.enemy) getBuild(); };
+  clear.onclick = () => { input.value = ""; clear.hidden = true; input.focus(); if (id === "d-enemy" && shownBuild?.enemy) getBuild(); emptied?.(); };
 }
 
 // ---- Favorites: [{key, role}], kept in this browser. role is the one last viewed for that champion.
@@ -984,7 +1001,7 @@ picker("champion", c => search(c));
 $("c-rank").onchange = $("c-only").onchange = $("c-pick").oninput = () => drawCounters();
 $("c-patch").onchange = () => { if (shown) search(shown.champion); };
 
-// ------------------------------------------------------------ Best win rates tab
+// ------------------------------------------------------------ Champion Win Rates tab
 const rankingCache = new Map();
 let ranking = null, bestNumber = 0;
 
@@ -1003,9 +1020,10 @@ async function showRanking(again = false) {
   $("refresh").disabled = false;
   if (!data && ranking && again) return say("best", problem, true);
   ranking = data && {data, rank};      // on failure the old rows go, so they are never read as the new rank
-  if (data) return drawBest();
+  if (data) return seeking && found ? findInLanes(found) : drawBest();
   bTable.fill([], null, "", "", "");
-  $("b-title").textContent = "Best win rates by lane";
+  $("b-found").hidden = true;
+  $("b-title").textContent = "Champion win rates by lane";
   $("b-sub").textContent = `Nothing to show for ${rank.name}.`;
   say("best", problem, true);
 }
@@ -1014,6 +1032,7 @@ function drawBest() {
   const {data, rank} = ranking, lane = roleOf("b"), all = data.lanes[lane.file], least = minimum("b-min", 1);
   const rows = all.filter(r => r.games >= least), first = sortRows(rows, "rate", true)[0];
   bTable.fill(rows, first ? first.key : null, "#1: the highest win rate in this list", "good", "danger");
+  drawFound(rows, least);
   $("b-title").textContent = `${lane.name}: ${plural(rows.length, "champion")}`;
   $("b-sub").textContent = (first ? `${first.name} has the highest win rate at ${percent(first.rate, 2)}. ` : "")
     + `Patch ${patchName(data.version)}, ${rank.name}, all regions, ranked solo${updated(data.time)}.`;
@@ -1022,6 +1041,56 @@ function drawBest() {
   else if (data.matches < 20000) say("best", `Small sample: ${whole(data.matches)} games so far. Try All Ranks or an earlier patch for steadier numbers.`, true);
   else say("best", "Click a champion to see its recommended build. " + CREDITS);
 }
+// ---- One champion on this tab: its numbers in every lane, next to its place in the list.
+let found = null, foundRow = null, seeking = false;        // seeking: searched before the numbers were in
+function findInLanes(champion) {
+  found = champion;
+  seeking = !!champion && !ranking;
+  if (seeking) return showRanking();
+  if (!champion) return drawBest();
+  // stay in this lane when the champion is played here often enough to be listed, otherwise go to where it is played most
+  const lanes = ranking.data.lanes, games = lane => lanes[lane.file].find(r => r.key === champion.key)?.games ?? 0, here = roleOf("b");
+  const most = ROLES.reduce((a, b) => games(b) > games(a) ? b : a);
+  if (games(here) < minimum("b-min", 1) && games(most) > games(here)) { setRole("b", ROLES.indexOf(most)); saveSettings(); }
+  drawBest();
+  if (scrolls.matches) reveal("b-found"); else foundRow?.scrollIntoView({block:"center"});
+}
+function drawFound(rows, least) {
+  foundRow?.classList.remove("found"); foundRow = null;
+  const box = $("b-found"), lane = roleOf("b");
+  box.hidden = !found;
+  if (!found) return;
+  const {data, rank} = ranking, all = ROLES.map(role => ({role, row:data.lanes[role.file].find(r => r.key === found.key)})), now = all.find(l => l.role === lane).row, tone = r => r.wins * 2 > r.games ? "good" : r.wins * 2 < r.games ? "danger" : "";
+  const listed = now && now.games >= least, place = listed ? sortRows(rows, "rate", true).findIndex(r => r.key === found.key) + 1 : 0;
+  if (listed) { foundRow = bTable.made.get(now).tr; foundRow.classList.add("found"); }
+  let img = box.querySelector("img");        // kept while the champion stays, so it does not blink
+  if (img?.dataset.key !== String(found.key)) {
+    img = make("img", {alt:"", src:`${DDRAGON}/cdn/${patches[0]}/img/champion/${found.image}`}); img.dataset.key = found.key;
+    img.onerror = () => { img.onerror = null; img.src = BLANK; };
+  }
+  const text = make("div", {className:"about"}, make("h2", {textContent:`${found.name} ${lane.name}`}));
+  if (now) text.append(
+    make("p", {}, make("b", {className:("big " + tone(now)).trim(), textContent:percent(now.rate, 2)}), " win rate" + (place ? `, #${place} of ${plural(rows.length, "champion")}` : "")),
+    make("p", {className:"small", textContent:`${whole(now.games)} games, picked in ${percent(now.pick, 1)} and banned in ${percent(now.ban, 1)} of games.` + (listed ? "" : ` Not in the list below, because that is under your minimum of ${whole(least)} games.`)}));
+  else text.append(make("p", {textContent:`No ${rank.name} games in this lane.`}));
+  const lanes = make("div", {className:"lanes"}, ...all.map(({role, row}, i) => {
+    const b = make("button", {type:"button", className:"lane", disabled:!row}, make("span", {textContent:role.name}), make("b", {className:row ? tone(row) : "", textContent:row ? percent(row.rate, 1) : "\u2013"}), make("small", {textContent:row ? short(row.games) + " games" : "No games"}));
+    b.setAttribute("aria-pressed", role === lane);
+    b.onclick = () => { setRole("b", i); saveSettings(); drawBest(); foundRow?.scrollIntoView({block:scrolls.matches ? "nearest" : "center"}); $("b-found").querySelectorAll(".lane")[i].focus({preventScroll:true}); };
+    return b;
+  }));
+  const build = make("button", {type:"button", className:"quiet", textContent:"Show build", disabled:!now});
+  build.onclick = () => showBuild("b", found, RANKS.indexOf(rank));
+  box.replaceChildren(make("div", {className:"who"}, img, text, build), lanes);
+}
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : whole(n);
+picker("b-champion", findInLanes, () => findInLanes(null));
+$("b-champion").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.defaultPrevented) return;
+  const c = resolve("best", "b-champion", "Type a champion's name to see its win rate.");
+  if (c) findInLanes(c);
+});
+
 $("b-rank").onchange = $("b-patch").onchange = () => showRanking();
 $("refresh").onclick = () => showRanking(true);
 
@@ -2490,12 +2559,14 @@ const HELP = [
   [".slot-button", "Change or swap", "Press to change this champion. To trade the roles of two champions on one team, press one and then the other."],
   [".how summary", "How this build was chosen", "Shows the steps: the lane matchup, each first item against the whole enemy team, the later items and a last check."],
   ["#tab-counters", "Counters", "The champions that do best against yours in a role, from real ranked games."],
-  ["#tab-best", "Best win rates", "The strongest champions in a lane right now, for any rank."],
+  ["#tab-best", "Champion Win Rates", "The strongest champions in a lane right now, for any rank, and a search for the win rate of one champion."],
   ["#tab-builds", "Recommended Builds", "Runes, spells and items for your champion, also fitted to the enemy team from a screenshot."],
   ["#find", "Find counters", "Looks up every opponent of your champion in this role and ranks them."],
   ["#favorites", "Favorites", "Your starred champions, for a quick lookup without typing."],
   ["#c-star", el => el.getAttribute("aria-pressed") === "true" ? "Remove from favorites" : "Add to favorites", "Favorites keep a champion together with its role. They are saved in this browser."],
   ["#c-builds", "Show Recommended Builds", "Opens the build for this champion and role."],
+  [".lane", el => el.firstChild.textContent, "Shows this champion's numbers and its place in this lane."],
+  ["#b-found .quiet", "Show build", "Opens the recommended build for this champion, lane and rank."],
   ["#refresh", "Refresh", "Loads the win rates for the lane, rank and patch you picked."],
   [".more-button", "Filters and sort", "Shows or hides the filters and the order of the list."],
   [".order", "Order", "Turns the list around, for example from highest first to lowest first."],
@@ -2586,10 +2657,13 @@ if (navigator.userAgentData?.brands.some(b => b.brand === "Chromium") && !matchM
     const rim = Math.min(26, h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderRadius) || 0, h / 2, w / 2), k = .5;
     const cw = Math.ceil(w * k), ch = Math.ceil(h * k), shape = size + "/" + r; let image = shapes.get(shape);
     if (!image) {
-    const canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d"), map = c.createImageData(cw, ch), d = map.data;
-    for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i += 4) {
+    const canvas = make("canvas", {width:cw, height:ch}), c = canvas.getContext("2d"), map = c.createImageData(cw, ch), d = map.data, edge = Math.ceil(Math.max(rim, r) * k) + 1;
+    new Uint32Array(d.buffer).fill(0xff808080);        // the middle bends nothing, so only the rim is worked out
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (x === edge && y >= edge && y < ch - edge && cw > 2 * edge) x = cw - edge;
+      const i = (y * cw + x) * 4;
       const px = (x + .5) / k - w / 2, py = (y + .5) / k - h / 2, qx = Math.abs(px) - w / 2 + r, qy = Math.abs(py) - h / 2 + r;
-      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), corner = Math.hypot(ox, oy), depth = r - corner - Math.min(Math.max(qx, qy), 0);
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), corner = Math.sqrt(ox * ox + oy * oy), depth = r - corner - Math.min(Math.max(qx, qy), 0);
       let nx = 0, ny = 0;
       if (corner > 0) { nx = ox / corner * Math.sign(px); ny = oy / corner * Math.sign(py); }
       else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
